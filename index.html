@@ -3,21 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>یاری شەترەنج - دیزاینی دارین</title>
+  <title>شەترەنج - سێرڤەر و لۆبی</title>
   <style>
     :root {
-      --panel: rgba(34, 27, 22, 0.92);
+      --panel: rgba(34, 27, 22, 0.95);
       --border-wood: #7a4824;
       --text: #f6efe4;
       --muted: #cbbba6;
       --accent: #dfa958;
+      --ok: #3ea362;
+      --danger: #b83b3b;
     }
 
-    * {
-      box-sizing: border-box;
-      user-select: none;
-      -webkit-tap-highlight-color: transparent;
-    }
+    * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
 
     body {
       margin: 0;
@@ -34,14 +32,84 @@
       padding: 12px;
     }
 
-    .game-container {
+    .app-wrap { width: 100%; max-width: 960px; display: flex; flex-direction: column; gap: 12px; }
+
+    .card {
+      background: var(--panel);
+      border: 2px solid var(--border-wood);
+      border-radius: 14px;
+      padding: 14px;
+      box-shadow: 0 10px 24px rgba(0,0,0,0.45);
+    }
+
+    .lobby-grid { display: grid; grid-template-columns: 1fr 1.3fr; gap: 14px; }
+    @media (max-width: 780px) { .lobby-grid { grid-template-columns: 1fr; } }
+
+    h2, h3 { margin: 0 0 10px; color: var(--accent); font-size: 1.1rem; }
+
+    .form-row { display: flex; flex-direction: column; gap: 8px; }
+    .inline-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+    input, select {
+      background: #19130f;
+      color: var(--text);
+      border: 1px solid #8b542b;
+      border-radius: 8px;
+      padding: 9px 11px;
+      font-size: 0.9rem;
+      flex: 1;
+      min-width: 120px;
+    }
+
+    button {
+      background: linear-gradient(180deg, #8b542b, #603618);
+      color: #fff6e8;
+      border: 1px solid #b87c49;
+      padding: 9px 13px;
+      border-radius: 9px;
+      cursor: pointer;
+      font-size: 0.86rem;
+      font-weight: 600;
+    }
+    button:hover { filter: brightness(1.12); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.secondary { background: linear-gradient(180deg, #4b3d33, #322821); border-color: #776252; }
+    button.ok { background: linear-gradient(180deg, #3ea362, #276e40); border-color: #64cf8a; }
+    button.danger { background: linear-gradient(180deg, #b83b3b, #7a2121); border-color: #e06a6a; }
+
+    .server-list { display: flex; flex-direction: column; gap: 8px; max-height: 250px; overflow-y: auto; }
+    .server-item {
       display: flex;
-      flex-direction: column;
+      justify-content: space-between;
       align-items: center;
       gap: 10px;
-      width: 100%;
-      max-width: 640px;
+      background: rgba(0,0,0,0.28);
+      border: 1px solid rgba(223,169,88,0.25);
+      border-radius: 10px;
+      padding: 10px 12px;
     }
+    .server-meta { font-size: 0.84rem; color: var(--muted); }
+
+    .room-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      background: rgba(0,0,0,0.35);
+      border: 1px solid var(--accent);
+      color: var(--accent);
+    }
+    .badge.ready { background: rgba(62,163,98,0.25); border-color: #64cf8a; color: #9df0ba; }
+
+    .game-container { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; max-width: 640px; margin: 0 auto; }
 
     .scoreboard {
       width: 100%;
@@ -52,12 +120,9 @@
       display: grid;
       grid-template-columns: 1fr 1fr 1fr;
       text-align: center;
-      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
     }
-
-    .score-item { display: flex; flex-direction: column; gap: 2px; }
-    .score-label { font-size: 0.85rem; color: var(--muted); }
-    .score-value { font-size: 1.4rem; font-weight: bold; color: var(--accent); }
+    .score-label { font-size: 0.84rem; color: var(--muted); }
+    .score-value { font-size: 1.35rem; font-weight: bold; color: var(--accent); }
 
     .header {
       width: 100%;
@@ -70,322 +135,163 @@
       justify-content: space-between;
       flex-wrap: wrap;
       gap: 10px;
-      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
     }
 
-    .status-box { display: flex; flex-direction: column; gap: 4px; }
-    .turn-indicator {
-      font-size: 1.08rem;
-      font-weight: bold;
-      color: var(--accent);
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .turn-dot {
-      width: 14px;
-      height: 14px;
-      border-radius: 50%;
-      border: 2px solid #9c7a54;
-      display: inline-block;
-    }
+    .turn-indicator { font-size: 1.05rem; font-weight: bold; color: var(--accent); display: flex; align-items: center; gap: 8px; }
+    .turn-dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #9c7a54; display: inline-block; }
     .turn-dot.white { background: #e8be78; }
     .turn-dot.black { background: #1c1917; }
-    .status-sub { font-size: 0.9rem; color: var(--muted); }
-
-    .controls { display: flex; gap: 6px; flex-wrap: wrap; }
-
-    button {
-      background: linear-gradient(180deg, #8b542b, #603618);
-      color: #fff6e8;
-      border: 1px solid #b87c49;
-      padding: 8px 12px;
-      border-radius: 9px;
-      cursor: pointer;
-      font-size: 0.85rem;
-      font-weight: 600;
-      transition: transform 0.1s, filter 0.15s;
-    }
-
-    button:hover { filter: brightness(1.1); }
-    button:active { transform: scale(0.96); }
-    button:disabled { opacity: 0.45; cursor: not-allowed; }
-    button.secondary {
-      background: linear-gradient(180deg, #4b3d33, #322821);
-      border-color: #776252;
-    }
+    .status-sub { font-size: 0.88rem; color: var(--muted); }
 
     .captured-bar {
-      width: 100%;
-      min-height: 36px;
+      width: 100%; min-height: 36px;
       background: rgba(20, 16, 13, 0.55);
       border: 1px solid rgba(184, 124, 73, 0.35);
-      border-radius: 10px;
-      padding: 4px 10px;
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      direction: ltr;
+      border-radius: 10px; padding: 4px 10px;
+      display: flex; align-items: center; gap: 4px; direction: ltr;
     }
-
     .captured-bar svg { width: 26px; height: 26px; flex-shrink: 0; }
 
     .board-frame {
-      width: 100%;
-      max-width: 600px;
-      padding: 20px;
-      border-radius: 26px;
-      background:
-        linear-gradient(155deg, #b8753e 0%, #8c4f22 38%, #6d3b17 72%, #9a5a29 100%);
-      box-shadow:
-        0 26px 50px rgba(0, 0, 0, 0.65),
-        0 8px 16px rgba(0, 0, 0, 0.4),
-        inset 0 2px 4px rgba(255, 224, 180, 0.45),
-        inset 0 -4px 10px rgba(28, 12, 3, 0.65);
-      border: 2px solid #4a250d;
-      direction: ltr;
+      width: 100%; max-width: 600px; padding: 20px; border-radius: 26px;
+      background: linear-gradient(155deg, #b8753e 0%, #8c4f22 38%, #6d3b17 72%, #9a5a29 100%);
+      box-shadow: 0 26px 50px rgba(0,0,0,0.65), inset 0 2px 4px rgba(255,224,180,0.45);
+      border: 2px solid #4a250d; direction: ltr;
     }
 
     .board-surface {
-      position: relative;
-      display: grid;
-      grid-template-columns: 24px 1fr 24px;
-      grid-template-rows: 24px 1fr 24px;
-      align-items: center;
-      justify-items: center;
-      background: linear-gradient(135deg, #d8bc90, #b89567);
-      border-radius: 10px;
-      padding: 2px;
-      box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.45);
+      display: grid; grid-template-columns: 24px 1fr 24px; grid-template-rows: 24px 1fr 24px;
+      align-items: center; justify-items: center;
+      background: linear-gradient(135deg, #d8bc90, #b89567); border-radius: 10px; padding: 2px;
     }
 
-    .coord-row {
-      grid-column: 2;
-      display: grid;
-      grid-template-columns: repeat(8, 1fr);
-      width: 100%;
-      text-align: center;
-      font-size: 0.85rem;
-      font-weight: 700;
-      color: #2d1a0e;
-      letter-spacing: 0.5px;
-    }
-
-    .coord-col {
-      display: grid;
-      grid-template-rows: repeat(8, 1fr);
-      height: 100%;
-      align-items: center;
-      font-size: 0.85rem;
-      font-weight: 700;
-      color: #2d1a0e;
-    }
-
+    .coord-row { grid-column: 2; display: grid; grid-template-columns: repeat(8,1fr); width: 100%; text-align: center; font-size: 0.84rem; font-weight: 700; color: #2d1a0e; }
+    .coord-col { display: grid; grid-template-rows: repeat(8,1fr); height: 100%; align-items: center; font-size: 0.84rem; font-weight: 700; color: #2d1a0e; }
     .ranks-right { transform: rotate(180deg); }
 
     .board {
-      grid-column: 2;
-      grid-row: 2;
-      width: 100%;
-      aspect-ratio: 1 / 1;
-      display: grid;
-      grid-template-columns: repeat(8, 1fr);
-      grid-template-rows: repeat(8, 1fr);
-      border: 2px solid #472812;
-      overflow: hidden;
+      grid-column: 2; grid-row: 2; width: 100%; aspect-ratio: 1 / 1;
+      display: grid; grid-template-columns: repeat(8,1fr); grid-template-rows: repeat(8,1fr);
+      border: 2px solid #472812; overflow: hidden;
     }
 
-    .square {
-      position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      overflow: hidden;
-    }
+    .square { position: relative; display: flex; align-items: center; justify-content: center; cursor: pointer; overflow: hidden; }
+    .square.light { background: linear-gradient(145deg, #ead1a5, #d5b482); }
+    .square.dark { background: linear-gradient(145deg, #7a4923, #522d12); }
+    .square.last-move::after { content: ''; position: absolute; inset: 0; background: rgba(185,215,55,0.36); pointer-events: none; }
+    .square.selected::after { content: ''; position: absolute; inset: 0; background: rgba(255,210,45,0.48); pointer-events: none; }
+    .square.in-check { background: radial-gradient(circle, rgba(255,55,55,0.92) 15%, rgba(130,12,12,0.92) 95%) !important; }
 
-    .square.light {
-      background:
-        repeating-linear-gradient(
-          92deg,
-          rgba(120, 72, 28, 0.06) 0px,
-          rgba(120, 72, 28, 0.06) 2px,
-          transparent 2px,
-          transparent 7px
-        ),
-        linear-gradient(145deg, #ead1a5, #d5b482);
-    }
-
-    .square.dark {
-      background:
-        repeating-linear-gradient(
-          88deg,
-          rgba(25, 12, 4, 0.22) 0px,
-          rgba(25, 12, 4, 0.22) 2px,
-          rgba(145, 92, 46, 0.12) 2px,
-          rgba(145, 92, 46, 0.12) 6px
-        ),
-        linear-gradient(145deg, #7a4923, #522d12);
-    }
-
-    .square.last-move::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: rgba(185, 215, 55, 0.36);
-      pointer-events: none;
-    }
-
-    .square.selected::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: rgba(255, 210, 45, 0.48);
-      pointer-events: none;
-    }
-
-    .square.in-check {
-      background: radial-gradient(circle, rgba(255, 55, 55, 0.92) 15%, rgba(130, 12, 12, 0.92) 95%) !important;
-    }
-
-    .piece-svg {
-      position: relative;
-      z-index: 2;
-      width: 86%;
-      height: 86%;
-      filter: drop-shadow(0 6px 5px rgba(0, 0, 0, 0.55));
-      transition: transform 0.14s ease;
-    }
-
-    .square.selected .piece-svg {
-      transform: translateY(-4px) scale(1.06);
-      filter: drop-shadow(0 11px 8px rgba(0, 0, 0, 0.65));
-    }
-
-    .move-dot {
-      position: absolute;
-      z-index: 3;
-      width: 28%;
-      height: 28%;
-      border-radius: 50%;
-      background: rgba(25, 15, 8, 0.36);
-      box-shadow: inset 0 1px 2px rgba(255,255,255,0.25);
-      pointer-events: none;
-    }
-
-    .capture-ring {
-      position: absolute;
-      z-index: 3;
-      width: 84%;
-      height: 84%;
-      border-radius: 50%;
-      border: 4px solid rgba(175, 30, 30, 0.65);
-      pointer-events: none;
-    }
+    .piece-svg { position: relative; z-index: 2; width: 86%; height: 86%; filter: drop-shadow(0 6px 5px rgba(0,0,0,0.55)); }
+    .move-dot { position: absolute; z-index: 3; width: 28%; height: 28%; border-radius: 50%; background: rgba(25,15,8,0.36); pointer-events: none; }
+    .capture-ring { position: absolute; z-index: 3; width: 84%; height: 84%; border-radius: 50%; border: 4px solid rgba(175,30,30,0.65); pointer-events: none; }
 
     .modal-overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.78);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      z-index: 100;
-      padding: 16px;
+      position: fixed; inset: 0; background: rgba(0,0,0,0.78);
+      display: none; align-items: center; justify-content: center; z-index: 100; padding: 16px;
     }
     .modal-overlay.active { display: flex; }
-
-    .modal {
-      background: #251d17;
-      border: 2px solid var(--accent);
-      border-radius: 16px;
-      padding: 24px;
-      text-align: center;
-      max-width: 390px;
-      width: 100%;
-      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.75);
-    }
-    .modal h2 { margin: 0 0 10px; color: var(--accent); font-size: 1.6rem; }
-    .modal h3 { margin: 0 0 14px; color: var(--accent); }
-    .modal p { margin: 6px 0 16px; font-size: 1.05rem; }
-
-    .win-stats {
-      background: rgba(0, 0, 0, 0.32);
-      border-radius: 10px;
-      padding: 12px;
-      margin-bottom: 18px;
-      display: flex;
-      justify-content: space-around;
-    }
-
+    .modal { background: #251d17; border: 2px solid var(--accent); border-radius: 16px; padding: 22px; text-align: center; max-width: 390px; width: 100%; }
+    .modal h2, .modal h3 { margin: 0 0 10px; color: var(--accent); }
+    .win-stats { background: rgba(0,0,0,0.32); border-radius: 10px; padding: 12px; margin: 14px 0 18px; display: flex; justify-content: space-around; }
     .promo-choices { display: flex; gap: 10px; justify-content: center; }
-    .promo-btn {
-      width: 64px;
-      height: 64px;
-      padding: 6px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: #3d2e23;
-      border: 2px solid var(--accent);
-      border-radius: 10px;
-    }
+    .promo-btn { width: 64px; height: 64px; padding: 6px; background: #3d2e23; border: 2px solid var(--accent); border-radius: 10px; }
     .promo-btn svg { width: 100%; height: 100%; }
   </style>
 </head>
 <body>
-
-<div class="game-container">
-  <div class="scoreboard">
-    <div class="score-item">
-      <span class="score-label">سپی (دارینی کاڵ)</span>
-      <span id="scoreWhite" class="score-value">0</span>
-    </div>
-    <div class="score-item">
-      <span class="score-label">یەکسان</span>
-      <span id="scoreDraw" class="score-value">0</span>
-    </div>
-    <div class="score-item">
-      <span class="score-label">ڕەش (دارینی تۆخ)</span>
-      <span id="scoreBlack" class="score-value">0</span>
-    </div>
-  </div>
-
-  <div class="header">
-    <div class="status-box">
-      <div class="turn-indicator">
-        <span id="turnDot" class="turn-dot white"></span>
-        <span id="turnText">نۆرەی سپییە</span>
+<div class="app-wrap">
+  <!-- Lobby & Server Creation -->
+  <div id="lobbyCard" class="card">
+    <div class="lobby-grid">
+      <div>
+        <h2>چێکرنا سێرڤەرێ نوو</h2>
+        <div class="form-row">
+          <input id="playerNameInput" placeholder="ناڤێ تە (نموونە: ئازاد)" maxlength="18" />
+          <input id="serverNameInput" placeholder="ناڤێ سێرڤەری (نموونە: ژوورا برایا)" maxlength="24" />
+          <input id="serverPassInput" type="password" placeholder="پاسۆرد (بەتال = گشتی)" maxlength="20" />
+          <button id="createServerBtn" class="ok">سێرڤەری چێکە</button>
+        </div>
+        <div id="lobbyMsg" class="server-meta" style="margin-top:8px;"></div>
       </div>
-      <div id="statusSub" class="status-sub">یاری بەردەوامە</div>
-    </div>
-    <div class="controls">
-      <button id="undoBtn" disabled>گەڕانەوە</button>
-      <button id="resetBtn">یاری نوێ</button>
-      <button id="resetScoreBtn" class="secondary">سفرکردنی سکۆر</button>
-    </div>
-  </div>
 
-  <div id="capturedTop" class="captured-bar" title="بەردە گیراوەکان"></div>
-
-  <div class="board-frame">
-    <div class="board-surface">
-      <div id="filesTop" class="coord-row"></div>
-      <div id="ranksLeft" class="coord-col"></div>
-      <div id="board" class="board"></div>
-      <div id="ranksRight" class="coord-col ranks-right"></div>
-      <div id="filesBottom" class="coord-row"></div>
+      <div>
+        <h2>سێرڤەرێن چالاک (خەلک دشێت ببینیت)</h2>
+        <div id="serverList" class="server-list">
+          <div class="server-meta">چ سێرڤەر نینن یان Firebase هێشتا نەهاتیە گرێدان.</div>
+        </div>
+      </div>
     </div>
   </div>
 
-  <div id="capturedBottom" class="captured-bar" title="بەردە گیراوەکان"></div>
+  <!-- Active Room Controls -->
+  <div id="roomCard" class="card" style="display:none;">
+    <div class="room-bar">
+      <div>
+        <strong id="roomTitle">ژوور</strong>
+        <span id="roomLockBadge" class="badge">گشتی</span>
+      </div>
+      <div class="inline-row">
+        <span id="hostBadge" class="badge">سپی (Host): ...</span>
+        <span id="guestBadge" class="badge">ڕەش: چاڤەڕێیە...</span>
+      </div>
+      <div class="inline-row">
+        <button id="readyBtn" class="ok">Ready</button>
+        <button id="kickBtn" class="danger" style="display:none;">دەرێخستنا یاریزانی</button>
+        <button id="leaveRoomBtn" class="secondary">دەرکەفتن ژ ژوورێ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game -->
+  <div class="game-container">
+    <div class="scoreboard">
+      <div><div class="score-label">سپی (دارێ ڕۆهن)</div><div id="scoreWhite" class="score-value">0</div></div>
+      <div><div class="score-label">وەکهەڤ</div><div id="scoreDraw" class="score-value">0</div></div>
+      <div><div class="score-label">ڕەش (دارێ تۆخ)</div><div id="scoreBlack" class="score-value">0</div></div>
+    </div>
+
+    <div class="header">
+      <div>
+        <div class="turn-indicator"><span id="turnDot" class="turn-dot white"></span><span id="turnText">دۆرێ سپی یە</span></div>
+        <div id="statusSub" class="status-sub">سێرڤەرەکێ چێکە یان بچۆ ژوورێ</div>
+      </div>
+      <div class="inline-row">
+        <button id="resetBtn">یارییا نوو</button>
+        <button id="resetScoreBtn" class="secondary">سفرکرنا سکۆری</button>
+      </div>
+    </div>
+
+    <div id="capturedTop" class="captured-bar"></div>
+    <div class="board-frame">
+      <div class="board-surface">
+        <div id="filesTop" class="coord-row"></div>
+        <div id="ranksLeft" class="coord-col"></div>
+        <div id="board" class="board"></div>
+        <div id="ranksRight" class="coord-col ranks-right"></div>
+        <div id="filesBottom" class="coord-row"></div>
+      </div>
+    </div>
+    <div id="capturedBottom" class="captured-bar"></div>
+  </div>
+</div>
+
+<!-- Password Modal -->
+<div id="passModal" class="modal-overlay">
+  <div class="modal">
+    <h3>پاسۆردێ سێرڤەری بنڤیسە</h3>
+    <input id="joinPassInput" type="password" placeholder="پاسۆرد" style="width:100%;margin-bottom:12px;" />
+    <div class="inline-row" style="justify-content:center;">
+      <button id="confirmPassBtn" class="ok">داخل بە</button>
+      <button id="cancelPassBtn" class="secondary">بەتال</button>
+    </div>
+  </div>
 </div>
 
 <!-- Promotion Modal -->
 <div id="promoModal" class="modal-overlay">
   <div class="modal">
-    <h3>سەربازەکەت بگۆڕە بۆ:</h3>
+    <h3>لەشکرێ خۆ بگۆڕە بۆ:</h3>
     <div id="promoChoices" class="promo-choices"></div>
   </div>
 </div>
@@ -393,27 +299,38 @@
 <!-- Win Modal -->
 <div id="winModal" class="modal-overlay">
   <div class="modal">
-    <h2 id="winTitle">کیش و مات!</h2>
-    <p id="winMessage">سپی یارییەکەی بردەوە!</p>
+    <h2 id="winTitle">کێش و مات!</h2>
+    <p id="winMessage">سپی یاری بر!</p>
     <div class="win-stats">
-      <div>
-        <div class="score-label">سپی</div>
-        <div id="modalScoreW" class="score-value">0</div>
-      </div>
-      <div>
-        <div class="score-label">یەکسان</div>
-        <div id="modalScoreD" class="score-value">0</div>
-      </div>
-      <div>
-        <div class="score-label">ڕەش</div>
-        <div id="modalScoreB" class="score-value">0</div>
-      </div>
+      <div><div class="score-label">سپی</div><div id="modalScoreW" class="score-value">0</div></div>
+      <div><div class="score-label">وەکهەڤ</div><div id="modalScoreD" class="score-value">0</div></div>
+      <div><div class="score-label">ڕەش</div><div id="modalScoreB" class="score-value">0</div></div>
     </div>
-    <button id="playAgainBtn" style="padding: 10px 24px; font-size: 1rem;">یارییەکی نوێ</button>
+    <button id="playAgainBtn" style="padding:10px 24px;font-size:1rem;">یارییا نوو</button>
   </div>
 </div>
 
-<script>
+<script type="module">
+  import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+  import { getDatabase, ref, set, update, remove, onValue, get } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
+
+  // Config خۆ لێرە دانە دا سێرڤەر و لۆبی کار بکەن
+  const FIREBASE_CONFIG = {
+    apiKey: '',
+    authDomain: '',
+    databaseURL: '',
+    projectId: '',
+    storageBucket: '',
+    messagingSenderId: '',
+    appId: ''
+  };
+
+  const firebaseEnabled = Boolean(FIREBASE_CONFIG.databaseURL && FIREBASE_CONFIG.apiKey);
+  const db = firebaseEnabled ? getDatabase(initializeApp(FIREBASE_CONFIG)) : null;
+
+  const myUid = sessionStorage.getItem('chess_uid') || ('u_' + Math.random().toString(36).slice(2, 10));
+  sessionStorage.setItem('chess_uid', myUid);
+
   const FILES = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
 
   function createPieceSVG(color, type) {
@@ -422,87 +339,72 @@
     const fillLight = isW ? '#f6d296' : '#4a4542';
     const fillDark = isW ? '#a8702d' : '#110f0e';
     const stroke = isW ? '#5d3912' : '#090808';
-
     const shapes = {
-      p: `
-        <ellipse cx="50" cy="86" rx="26" ry="8" fill="${fillDark}" stroke="${stroke}" stroke-width="3"/>
-        <path d="M31 84 Q36 62 42 54 L58 54 Q64 62 69 84 Z" fill="url(#g_${color})" stroke="${stroke}" stroke-width="3"/>
-        <rect x="36" y="48" width="28" height="8" rx="4" fill="${fillLight}" stroke="${stroke}" stroke-width="2.5"/>
-        <circle cx="50" cy="34" r="14" fill="url(#g_${color})" stroke="${stroke}" stroke-width="3"/>
-      `,
-      r: `
-        <ellipse cx="50" cy="88" rx="28" ry="8" fill="${fillDark}" stroke="${stroke}" stroke-width="3"/>
-        <path d="M32 85 L36 36 L64 36 L68 85 Z" fill="url(#g_${color})" stroke="${stroke}" stroke-width="3"/>
-        <path d="M28 20 H39 V30 H45 V20 H55 V30 H61 V20 H72 V38 H28 Z" fill="url(#g_${color})" stroke="${stroke}" stroke-width="3"/>
-      `,
-      n: `
-        <ellipse cx="50" cy="88" rx="28" ry="8" fill="${fillDark}" stroke="${stroke}" stroke-width="3"/>
-        <path d="M28 85 Q32 58 46 46 L34 38 Q30 22 46 16 L54 12 Q68 18 72 42 Q75 64 68 85 Z" fill="url(#g_${color})" stroke="${stroke}" stroke-width="3"/>
-        <circle cx="46" cy="28" r="3" fill="${stroke}"/>
-      `,
-      b: `
-        <ellipse cx="50" cy="88" rx="28" ry="8" fill="${fillDark}" stroke="${stroke}" stroke-width="3"/>
-        <path d="M32 85 Q35 60 41 48 L59 48 Q65 60 68 85 Z" fill="url(#g_${color})" stroke="${stroke}" stroke-width="3"/>
-        <path d="M50 14 Q70 30 62 50 L38 50 Q30 30 50 14 Z" fill="url(#g_${color})" stroke="${stroke}" stroke-width="3"/>
-        <circle cx="50" cy="12" r="5" fill="${fillLight}" stroke="${stroke}" stroke-width="2.5"/>
-      `,
-      q: `
-        <ellipse cx="50" cy="88" rx="29" ry="8" fill="${fillDark}" stroke="${stroke}" stroke-width="3"/>
-        <path d="M31 85 L36 42 L64 42 L69 85 Z" fill="url(#g_${color})" stroke="${stroke}" stroke-width="3"/>
-        <path d="M24 24 L36 42 L50 18 L64 42 L76 24 L66 46 H34 Z" fill="url(#g_${color})" stroke="${stroke}" stroke-width="3"/>
-        <circle cx="50" cy="13" r="5" fill="${fillLight}" stroke="${stroke}" stroke-width="2.5"/>
-      `,
-      k: `
-        <ellipse cx="50" cy="88" rx="29" ry="8" fill="${fillDark}" stroke="${stroke}" stroke-width="3"/>
-        <path d="M30 85 L36 40 L64 40 L70 85 Z" fill="url(#g_${color})" stroke="${stroke}" stroke-width="3"/>
-        <rect x="31" y="34" width="38" height="9" rx="4" fill="${fillLight}" stroke="${stroke}" stroke-width="2.5"/>
-        <path d="M46 10 H54 V19 H63 V27 H54 V35 H46 V27 H37 V19 H46 Z" fill="url(#g_${color})" stroke="${stroke}" stroke-width="2.5"/>
-      `
+      p: `<ellipse cx="50" cy="86" rx="26" ry="8" fill="${fillDark}" stroke="${stroke}" stroke-width="3"/><path d="M31 84 Q36 62 42 54 L58 54 Q64 62 69 84 Z" fill="url(#g_${color})" stroke="${stroke}" stroke-width="3"/><rect x="36" y="48" width="28" height="8" rx="4" fill="${fillLight}" stroke="${stroke}" stroke-width="2.5"/><circle cx="50" cy="34" r="14" fill="url(#g_${color})" stroke="${stroke}" stroke-width="3"/>`,
+      r: `<ellipse cx="50" cy="88" rx="28" ry="8" fill="${fillDark}" stroke="${stroke}" stroke-width="3"/><path d="M32 85 L36 36 L64 36 L68 85 Z" fill="url(#g_${color})" stroke="${stroke}" stroke-width="3"/><path d="M28 20 H39 V30 H45 V20 H55 V30 H61 V20 H72 V38 H28 Z" fill="url(#g_${color})" stroke="${stroke}" stroke-width="3"/>`,
+      n: `<ellipse cx="50" cy="88" rx="28" ry="8" fill="${fillDark}" stroke="${stroke}" stroke-width="3"/><path d="M28 85 Q32 58 46 46 L34 38 Q30 22 46 16 L54 12 Q68 18 72 42 Q75 64 68 85 Z" fill="url(#g_${color})" stroke="${stroke}" stroke-width="3"/><circle cx="46" cy="28" r="3" fill="${stroke}"/>`,
+      b: `<ellipse cx="50" cy="88" rx="28" ry="8" fill="${fillDark}" stroke="${stroke}" stroke-width="3"/><path d="M32 85 Q35 60 41 48 L59 48 Q65 60 68 85 Z" fill="url(#g_${color})" stroke="${stroke}" stroke-width="3"/><path d="M50 14 Q70 30 62 50 L38 50 Q30 30 50 14 Z" fill="url(#g_${color})" stroke="${stroke}" stroke-width="3"/><circle cx="50" cy="12" r="5" fill="${fillLight}" stroke="${stroke}" stroke-width="2.5"/>`,
+      q: `<ellipse cx="50" cy="88" rx="29" ry="8" fill="${fillDark}" stroke="${stroke}" stroke-width="3"/><path d="M31 85 L36 42 L64 42 L69 85 Z" fill="url(#g_${color})" stroke="${stroke}" stroke-width="3"/><path d="M24 24 L36 42 L50 18 L64 42 L76 24 L66 46 H34 Z" fill="url(#g_${color})" stroke="${stroke}" stroke-width="3"/><circle cx="50" cy="13" r="5" fill="${fillLight}" stroke="${stroke}" stroke-width="2.5"/>`,
+      k: `<ellipse cx="50" cy="88" rx="29" ry="8" fill="${fillDark}" stroke="${stroke}" stroke-width="3"/><path d="M30 85 L36 40 L64 40 L70 85 Z" fill="url(#g_${color})" stroke="${stroke}" stroke-width="3"/><rect x="31" y="34" width="38" height="9" rx="4" fill="${fillLight}" stroke="${stroke}" stroke-width="2.5"/><path d="M46 10 H54 V19 H63 V27 H54 V35 H46 V27 H37 V19 H46 Z" fill="url(#g_${color})" stroke="${stroke}" stroke-width="2.5"/>`
     };
-
-    return `
-      <svg class="piece-svg" viewBox="0 0 100 100" aria-hidden="true">
-        <defs>
-          <linearGradient id="g_${color}" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stop-color="${fillLight}"/>
-            <stop offset="55%" stop-color="${fillMain}"/>
-            <stop offset="100%" stop-color="${fillDark}"/>
-          </linearGradient>
-        </defs>
-        <ellipse cx="50" cy="91" rx="28" ry="6" fill="rgba(0,0,0,0.35)"/>
-        ${shapes[type]}
-      </svg>
-    `;
+    return `<svg class="piece-svg" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="g_${color}" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="${fillLight}"/><stop offset="55%" stop-color="${fillMain}"/><stop offset="100%" stop-color="${fillDark}"/></linearGradient></defs><ellipse cx="50" cy="91" rx="28" ry="6" fill="rgba(0,0,0,0.35)"/>${shapes[type]}</svg>`;
   }
 
-  let board = [];
-  let turn = 'w';
-  let castling = { wK: true, wQ: true, bK: true, bQ: true };
-  let enPassant = null;
-  let selected = null;
-  let legalMoves = [];
-  let lastMove = null;
-  let history = [];
-  let captured = { w: [], b: [] };
-  let gameOver = false;
-  let pendingPromotion = null;
+  let board = [], turn = 'w', castling = { wK: true, wQ: true, bK: true, bQ: true };
+  let enPassant = null, selected = null, legalMoves = [], lastMove = null;
+  let captured = { w: [], b: [] }, gameOver = false, pendingPromotion = null;
   let scores = { w: 0, b: 0, d: 0 };
+
+  let currentRoomId = null, currentRoomData = null, myRole = null, unsubRoom = null;
+  let pendingJoinRoom = null;
+
+  const lobbyCard = document.getElementById('lobbyCard');
+  const roomCard = document.getElementById('roomCard');
+  const serverListEl = document.getElementById('serverList');
+  const lobbyMsg = document.getElementById('lobbyMsg');
+  const passModal = document.getElementById('passModal');
+  const joinPassInput = document.getElementById('joinPassInput');
 
   const boardEl = document.getElementById('board');
   const turnDot = document.getElementById('turnDot');
   const turnText = document.getElementById('turnText');
   const statusSub = document.getElementById('statusSub');
-  const undoBtn = document.getElementById('undoBtn');
-  const resetBtn = document.getElementById('resetBtn');
-  const resetScoreBtn = document.getElementById('resetScoreBtn');
   const capturedTop = document.getElementById('capturedTop');
   const capturedBottom = document.getElementById('capturedBottom');
   const promoModal = document.getElementById('promoModal');
   const promoChoices = document.getElementById('promoChoices');
   const winModal = document.getElementById('winModal');
-  const winTitle = document.getElementById('winTitle');
-  const winMessage = document.getElementById('winMessage');
-  const playAgainBtn = document.getElementById('playAgainBtn');
+
+  function freshBoard() {
+    return [
+      [{c:'b',t:'r'},{c:'b',t:'n'},{c:'b',t:'b'},{c:'b',t:'q'},{c:'b',t:'k'},{c:'b',t:'b'},{c:'b',t:'n'},{c:'b',t:'r'}],
+      Array.from({length:8}, () => ({c:'b',t:'p'})),
+      Array(8).fill(null), Array(8).fill(null), Array(8).fill(null), Array(8).fill(null),
+      Array.from({length:8}, () => ({c:'w',t:'p'})),
+      [{c:'w',t:'r'},{c:'w',t:'n'},{c:'w',t:'b'},{c:'w',t:'q'},{c:'w',t:'k'},{c:'w',t:'b'},{c:'w',t:'n'},{c:'w',t:'r'}]
+    ];
+  }
+
+  function serializeGame() {
+    return {
+      board: board.map(row => row.map(cell => cell || '')),
+      turn, castling, enPassant, lastMove, captured, gameOver, scores
+    };
+  }
+
+  function applyGameData(g) {
+    if (!g) return;
+    board = (g.board || freshBoard()).map(row => row.map(cell => (cell && cell.t ? cell : null)));
+    turn = g.turn || 'w';
+    castling = g.castling || { wK: true, wQ: true, bK: true, bQ: true };
+    enPassant = g.enPassant || null;
+    lastMove = g.lastMove || null;
+    captured = { w: g.captured?.w || [], b: g.captured?.b || [] };
+    gameOver = Boolean(g.gameOver);
+    scores = { w: g.scores?.w || 0, b: g.scores?.b || 0, d: g.scores?.d || 0 };
+    updateScoreUI();
+    renderBoard();
+  }
 
   function updateScoreUI() {
     document.getElementById('scoreWhite').textContent = scores.w;
@@ -513,327 +415,348 @@
     document.getElementById('modalScoreD').textContent = scores.d;
   }
 
-  function cloneState() {
-    return {
-      board: board.map(row => row.map(cell => cell ? { ...cell } : null)),
-      turn,
-      castling: { ...castling },
-      enPassant: enPassant ? { ...enPassant } : null,
-      lastMove: lastMove ? { ...lastMove } : null,
-      captured: { w: [...captured.w], b: [...captured.b] },
-      gameOver
-    };
+  function bothReady() {
+    return Boolean(currentRoomData?.host?.ready && currentRoomData?.guest?.ready);
   }
 
-  function initGame() {
-    board = [
-      [{c:'b',t:'r'},{c:'b',t:'n'},{c:'b',t:'b'},{c:'b',t:'q'},{c:'b',t:'k'},{c:'b',t:'b'},{c:'b',t:'n'},{c:'b',t:'r'}],
-      Array.from({length:8}, () => ({c:'b',t:'p'})),
-      Array(8).fill(null),
-      Array(8).fill(null),
-      Array(8).fill(null),
-      Array(8).fill(null),
-      Array.from({length:8}, () => ({c:'w',t:'p'})),
-      [{c:'w',t:'r'},{c:'w',t:'n'},{c:'w',t:'b'},{c:'w',t:'q'},{c:'w',t:'k'},{c:'w',t:'b'},{c:'w',t:'n'},{c:'w',t:'r'}]
-    ];
-    turn = 'w';
-    castling = { wK: true, wQ: true, bK: true, bQ: true };
-    enPassant = null;
-    selected = null;
-    legalMoves = [];
-    lastMove = null;
-    history = [];
-    captured = { w: [], b: [] };
-    gameOver = false;
-    pendingPromotion = null;
-    winModal.classList.remove('active');
-    renderCoords();
-    updateScoreUI();
-    render();
-  }
-
-  function renderCoords() {
-    const ranks = [8,7,6,5,4,3,2,1];
-    document.getElementById('filesTop').innerHTML =
-      document.getElementById('filesBottom').innerHTML = FILES.map(f => `<div>${f}</div>`).join('');
-    document.getElementById('ranksLeft').innerHTML =
-      document.getElementById('ranksRight').innerHTML = ranks.map(r => `<div>${r}</div>`).join('');
-  }
-
-  const inBounds = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
-
-  function findKing(b, color) {
-    for (let r = 0; r < 8; r++) {
-      for (let c = 0; c < 8; c++) {
-        if (b[r][c]?.c === color && b[r][c]?.t === 'k') return { r, c };
-      }
+  function renderRoomUI() {
+    if (!currentRoomId || !currentRoomData) {
+      lobbyCard.style.display = 'block';
+      roomCard.style.display = 'none';
+      return;
     }
+    lobbyCard.style.display = 'none';
+    roomCard.style.display = 'block';
+
+    const host = currentRoomData.host;
+    const guest = currentRoomData.guest;
+    document.getElementById('roomTitle').textContent = `سێرڤەر: ${currentRoomData.name}`;
+    const lockBadge = document.getElementById('roomLockBadge');
+    lockBadge.textContent = currentRoomData.password ? 'ب پاسۆرد' : 'گشتی';
+
+    const hostBadge = document.getElementById('hostBadge');
+    hostBadge.textContent = `سپی: ${host?.name || 'Host'} ${host?.ready ? '(Ready)' : ''}`;
+    hostBadge.className = 'badge' + (host?.ready ? ' ready' : '');
+
+    const guestBadge = document.getElementById('guestBadge');
+    guestBadge.textContent = guest ? `ڕەش: ${guest.name} ${guest.ready ? '(Ready)' : ''}` : 'ڕەش: چاڤەڕێیە...';
+    guestBadge.className = 'badge' + (guest?.ready ? ' ready' : '');
+
+    const me = myRole === 'host' ? host : guest;
+    const readyBtn = document.getElementById('readyBtn');
+    readyBtn.textContent = me?.ready ? 'Unready' : 'Ready';
+    readyBtn.disabled = !guest && myRole === 'host';
+
+    document.getElementById('kickBtn').style.display = (myRole === 'host' && guest) ? 'inline-block' : 'none';
+  }
+
+  function subscribeLobby() {
+    if (!db) return;
+    onValue(ref(db, 'rooms'), snap => {
+      const val = snap.val() || {};
+      const entries = Object.entries(val);
+      if (!entries.length) {
+        serverListEl.innerHTML = '<div class="server-meta">چ سێرڤەرێن چالاک نینن.</div>';
+        return;
+      }
+      serverListEl.innerHTML = '';
+      for (const [id, r] of entries) {
+        const div = document.createElement('div');
+        div.className = 'server-item';
+        const locked = Boolean(r.password);
+        const full = Boolean(r.guest);
+        div.innerHTML = `
+          <div>
+            <strong>${r.name || id}</strong> ${locked ? '🔒' : '🌐'}
+            <div class="server-meta">Host: ${r.host?.name || '-'} • ${full ? 'تژی یە (2/2)' : 'کێمە (1/2)'}</div>
+          </div>
+          <button ${full ? 'disabled' : ''}>چوونە ژوورێ</button>
+        `;
+        div.querySelector('button').onclick = () => attemptJoinRoom(id, r);
+        serverListEl.appendChild(div);
+      }
+    });
+  }
+
+  function attemptJoinRoom(roomId, roomData) {
+    if (roomData.password) {
+      pendingJoinRoom = { roomId, roomData };
+      joinPassInput.value = '';
+      passModal.classList.add('active');
+    } else {
+      joinRoomConfirmed(roomId);
+    }
+  }
+
+  async function joinRoomConfirmed(roomId) {
+    const name = document.getElementById('playerNameInput').value.trim() || 'یاریزان';
+    await update(ref(db, `rooms/${roomId}/guest`), { uid: myUid, name, ready: false });
+    openRoomSubscription(roomId, 'guest');
+  }
+
+  function openRoomSubscription(roomId, role) {
+    if (unsubRoom) unsubRoom();
+    currentRoomId = roomId;
+    myRole = role;
+    unsubRoom = onValue(ref(db, `rooms/${roomId}`), snap => {
+      if (!snap.exists()) {
+        cleanupLocalRoom('سێرڤەر هاتە گرتن.');
+        return;
+      }
+      const data = snap.val();
+      // ئەگەر Guest بوو و Host دەرێخست
+      if (myRole === 'guest' && (!data.guest || data.guest.uid !== myUid)) {
+        cleanupLocalRoom('تۆ ژ سێرڤەری هاتیە دەرێخستن.');
+        return;
+      }
+      currentRoomData = data;
+      renderRoomUI();
+      applyGameData(data.game);
+    });
+  }
+
+  function cleanupLocalRoom(msg) {
+    if (unsubRoom) unsubRoom();
+    unsubRoom = null;
+    currentRoomId = null;
+    currentRoomData = null;
+    myRole = null;
+    winModal.classList.remove('active');
+    renderRoomUI();
+    if (msg) lobbyMsg.textContent = msg;
+  }
+
+  document.getElementById('createServerBtn').addEventListener('click', async () => {
+    if (!firebaseEnabled) { lobbyMsg.textContent = 'پێشییێ FIREBASE_CONFIG د کۆدی دا تژی بکە.'; return; }
+    const playerName = document.getElementById('playerNameInput').value.trim() || 'Host';
+    const serverName = document.getElementById('serverNameInput').value.trim() || 'سێرڤەرێ شەترەنجێ';
+    const password = document.getElementById('serverPassInput').value;
+    const roomId = 'r_' + Math.random().toString(36).slice(2, 8);
+
+    board = freshBoard();
+    turn = 'w'; castling = { wK: true, wQ: true, bK: true, bQ: true };
+    enPassant = null; selected = null; legalMoves = []; lastMove = null;
+    captured = { w: [], b: [] }; gameOver = false; scores = { w: 0, b: 0, d: 0 };
+
+    await set(ref(db, `rooms/${roomId}`), {
+      name: serverName,
+      password: password || '',
+      createdAt: Date.now(),
+      host: { uid: myUid, name: playerName, ready: false },
+      guest: null,
+      game: serializeGame()
+    });
+    openRoomSubscription(roomId, 'host');
+  });
+
+  document.getElementById('confirmPassBtn').addEventListener('click', () => {
+    if (!pendingJoinRoom) return;
+    if (joinPassInput.value !== pendingJoinRoom.roomData.password) {
+      alert('پاسۆرد خەلەتە!');
+      return;
+    }
+    const id = pendingJoinRoom.roomId;
+    pendingJoinRoom = null;
+    passModal.classList.remove('active');
+    joinRoomConfirmed(id);
+  });
+  document.getElementById('cancelPassBtn').addEventListener('click', () => { pendingJoinRoom = null; passModal.classList.remove('active'); });
+
+  document.getElementById('readyBtn').addEventListener('click', async () => {
+    if (!currentRoomId || !myRole) return;
+    const cur = Boolean(currentRoomData[myRole]?.ready);
+    await update(ref(db, `rooms/${currentRoomId}/${myRole}`), { ready: !cur });
+  });
+
+  document.getElementById('kickBtn').addEventListener('click', async () => {
+    if (!currentRoomId || myRole !== 'host') return;
+    await remove(ref(db, `rooms/${currentRoomId}/guest`));
+    await update(ref(db, `rooms/${currentRoomId}/host`), { ready: false });
+  });
+
+  document.getElementById('leaveRoomBtn').addEventListener('click', async () => {
+    if (!currentRoomId) return;
+    if (myRole === 'host') await remove(ref(db, `rooms/${currentRoomId}`));
+    else {
+      await remove(ref(db, `rooms/${currentRoomId}/guest`));
+      await update(ref(db, `rooms/${currentRoomId}/host`), { ready: false });
+    }
+    cleanupLocalRoom('تۆ ژ ژوورێ دەرکەتی.');
+  });
+
+  // Chess rules
+  const inBounds = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
+  function findKing(b, color) {
+    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (b[r][c]?.c === color && b[r][c]?.t === 'k') return { r, c };
     return null;
   }
-
-  function isSquareAttacked(b, targetR, targetC, attackerColor) {
-    const pawnDir = attackerColor === 'w' ? 1 : -1;
-    for (const dc of [-1, 1]) {
-      const r = targetR + pawnDir, c = targetC + dc;
-      if (inBounds(r, c) && b[r][c]?.c === attackerColor && b[r][c]?.t === 'p') return true;
-    }
-    for (const [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) {
-      const r = targetR + dr, c = targetC + dc;
-      if (inBounds(r, c) && b[r][c]?.c === attackerColor && b[r][c]?.t === 'n') return true;
-    }
-    for (let dr = -1; dr <= 1; dr++) {
-      for (let dc = -1; dc <= 1; dc++) {
-        if (dr === 0 && dc === 0) continue;
-        const r = targetR + dr, c = targetC + dc;
-        if (inBounds(r, c) && b[r][c]?.c === attackerColor && b[r][c]?.t === 'k') return true;
-      }
-    }
-    for (const [dr, dc] of [[-1,0],[1,0],[0,-1],[0,1]]) {
-      let r = targetR + dr, c = targetC + dc;
-      while (inBounds(r, c)) {
-        const p = b[r][c];
-        if (p) { if (p.c === attackerColor && (p.t === 'r' || p.t === 'q')) return true; break; }
-        r += dr; c += dc;
-      }
-    }
-    for (const [dr, dc] of [[-1,-1],[-1,1],[1,-1],[1,1]]) {
-      let r = targetR + dr, c = targetC + dc;
-      while (inBounds(r, c)) {
-        const p = b[r][c];
-        if (p) { if (p.c === attackerColor && (p.t === 'b' || p.t === 'q')) return true; break; }
-        r += dr; c += dc;
-      }
-    }
+  function isSquareAttacked(b, tr, tc, atk) {
+    const pd = atk === 'w' ? 1 : -1;
+    for (const dc of [-1, 1]) { const r = tr + pd, c = tc + dc; if (inBounds(r, c) && b[r][c]?.c === atk && b[r][c]?.t === 'p') return true; }
+    for (const [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) { const r = tr + dr, c = tc + dc; if (inBounds(r, c) && b[r][c]?.c === atk && b[r][c]?.t === 'n') return true; }
+    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { if (!dr && !dc) continue; const r = tr + dr, c = tc + dc; if (inBounds(r, c) && b[r][c]?.c === atk && b[r][c]?.t === 'k') return true; }
+    for (const [dr, dc] of [[-1,0],[1,0],[0,-1],[0,1]]) { let r = tr + dr, c = tc + dc; while (inBounds(r, c)) { const p = b[r][c]; if (p) { if (p.c === atk && (p.t === 'r' || p.t === 'q')) return true; break; } r += dr; c += dc; } }
+    for (const [dr, dc] of [[-1,-1],[-1,1],[1,-1],[1,1]]) { let r = tr + dr, c = tc + dc; while (inBounds(r, c)) { const p = b[r][c]; if (p) { if (p.c === atk && (p.t === 'b' || p.t === 'q')) return true; break; } r += dr; c += dc; } }
     return false;
   }
+  const isInCheck = (b, color) => { const k = findKing(b, color); return k ? isSquareAttacked(b, k.r, k.c, color === 'w' ? 'b' : 'w') : false; };
 
-  const isInCheck = (b, color) => {
-    const k = findKing(b, color);
-    return k ? isSquareAttacked(b, k.r, k.c, color === 'w' ? 'b' : 'w') : false;
-  };
-
-  function getPseudoMoves(b, r, c, castlingRights, epTarget) {
-    const p = b[r][c];
-    if (!p) return [];
+  function getPseudoMoves(b, r, c, cr, ep) {
+    const p = b[r][c]; if (!p) return [];
     const moves = [], color = p.c, opp = color === 'w' ? 'b' : 'w';
-
     if (p.t === 'p') {
-      const dir = color === 'w' ? -1 : 1, startRow = color === 'w' ? 6 : 1;
-      if (inBounds(r + dir, c) && !b[r + dir][c]) {
-        moves.push({ r: r + dir, c });
-        if (r === startRow && !b[r + 2 * dir][c]) moves.push({ r: r + 2 * dir, c, doublePawn: true });
-      }
-      for (const dc of [-1, 1]) {
-        const nr = r + dir, nc = c + dc;
-        if (!inBounds(nr, nc)) continue;
-        if (b[nr][nc]?.c === opp) moves.push({ r: nr, c: nc });
-        else if (epTarget && epTarget.r === nr && epTarget.c === nc) moves.push({ r: nr, c: nc, enPassant: true });
-      }
+      const dir = color === 'w' ? -1 : 1, sr = color === 'w' ? 6 : 1;
+      if (inBounds(r + dir, c) && !b[r + dir][c]) { moves.push({ r: r + dir, c }); if (r === sr && !b[r + 2*dir][c]) moves.push({ r: r + 2*dir, c, doublePawn: true }); }
+      for (const dc of [-1, 1]) { const nr = r + dir, nc = c + dc; if (!inBounds(nr, nc)) continue; if (b[nr][nc]?.c === opp) moves.push({ r: nr, c: nc }); else if (ep && ep.r === nr && ep.c === nc) moves.push({ r: nr, c: nc, enPassant: true }); }
     } else if (p.t === 'n') {
-      for (const [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) {
-        const nr = r + dr, nc = c + dc;
-        if (inBounds(nr, nc) && b[nr][nc]?.c !== color) moves.push({ r: nr, c: nc });
-      }
+      for (const [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) { const nr = r + dr, nc = c + dc; if (inBounds(nr, nc) && b[nr][nc]?.c !== color) moves.push({ r: nr, c: nc }); }
     } else if (p.t === 'b' || p.t === 'r' || p.t === 'q') {
       const dirs = [];
       if (p.t === 'b' || p.t === 'q') dirs.push([-1,-1],[-1,1],[1,-1],[1,1]);
       if (p.t === 'r' || p.t === 'q') dirs.push([-1,0],[1,0],[0,-1],[0,1]);
-      for (const [dr, dc] of dirs) {
-        let nr = r + dr, nc = c + dc;
-        while (inBounds(nr, nc)) {
-          if (!b[nr][nc]) moves.push({ r: nr, c: nc });
-          else { if (b[nr][nc].c === opp) moves.push({ r: nr, c: nc }); break; }
-          nr += dr; nc += dc;
-        }
-      }
+      for (const [dr, dc] of dirs) { let nr = r + dr, nc = c + dc; while (inBounds(nr, nc)) { if (!b[nr][nc]) moves.push({ r: nr, c: nc }); else { if (b[nr][nc].c === opp) moves.push({ r: nr, c: nc }); break; } nr += dr; nc += dc; } }
     } else if (p.t === 'k') {
-      for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
-        if (!dr && !dc) continue;
-        const nr = r + dr, nc = c + dc;
-        if (inBounds(nr, nc) && b[nr][nc]?.c !== color) moves.push({ r: nr, c: nc });
-      }
+      for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { if (!dr && !dc) continue; const nr = r + dr, nc = c + dc; if (inBounds(nr, nc) && b[nr][nc]?.c !== color) moves.push({ r: nr, c: nc }); }
       if (!isInCheck(b, color)) {
         const row = color === 'w' ? 7 : 0;
         if (r === row && c === 4) {
-          const canK = color === 'w' ? castlingRights.wK : castlingRights.bK;
-          if (canK && !b[row][5] && !b[row][6] && b[row][7]?.t === 'r' && b[row][7]?.c === color &&
-              !isSquareAttacked(b, row, 5, opp) && !isSquareAttacked(b, row, 6, opp)) {
-            moves.push({ r: row, c: 6, castle: 'K' });
-          }
-          const canQ = color === 'w' ? castlingRights.wQ : castlingRights.bQ;
-          if (canQ && !b[row][1] && !b[row][2] && !b[row][3] && b[row][0]?.t === 'r' && b[row][0]?.c === color &&
-              !isSquareAttacked(b, row, 3, opp) && !isSquareAttacked(b, row, 2, opp)) {
-            moves.push({ r: row, c: 2, castle: 'Q' });
-          }
+          if ((color === 'w' ? cr.wK : cr.bK) && !b[row][5] && !b[row][6] && b[row][7]?.t === 'r' && !isSquareAttacked(b, row, 5, opp) && !isSquareAttacked(b, row, 6, opp)) moves.push({ r: row, c: 6, castle: 'K' });
+          if ((color === 'w' ? cr.wQ : cr.bQ) && !b[row][1] && !b[row][2] && !b[row][3] && b[row][0]?.t === 'r' && !isSquareAttacked(b, row, 3, opp) && !isSquareAttacked(b, row, 2, opp)) moves.push({ r: row, c: 2, castle: 'Q' });
         }
       }
     }
     return moves;
   }
 
-  function applyMoveToBoard(b, fromR, fromC, move) {
+  function applyMoveToBoard(b, fr, fc, m) {
     const nb = b.map(row => row.map(cell => cell ? { ...cell } : null));
-    const piece = nb[fromR][fromC];
-    nb[fromR][fromC] = null;
-    if (move.enPassant) nb[fromR][move.c] = null;
-    if (move.castle === 'K') { nb[fromR][5] = nb[fromR][7]; nb[fromR][7] = null; }
-    if (move.castle === 'Q') { nb[fromR][3] = nb[fromR][0]; nb[fromR][0] = null; }
-    nb[move.r][move.c] = piece;
-    return nb;
+    const piece = nb[fr][fc]; nb[fr][fc] = null;
+    if (m.enPassant) nb[fr][m.c] = null;
+    if (m.castle === 'K') { nb[fr][5] = nb[fr][7]; nb[fr][7] = null; }
+    if (m.castle === 'Q') { nb[fr][3] = nb[fr][0]; nb[fr][0] = null; }
+    nb[m.r][m.c] = piece; return nb;
   }
 
-  function getLegalMoves(r, c) {
-    const p = board[r][c];
-    if (!p || p.c !== turn) return [];
-    return getPseudoMoves(board, r, c, castling, enPassant)
-      .filter(m => !isInCheck(applyMoveToBoard(board, r, c, m), p.c));
-  }
-
+  const getLegalMoves = (r, c) => !board[r][c] || board[r][c].c !== turn ? [] : getPseudoMoves(board, r, c, castling, enPassant).filter(m => !isInCheck(applyMoveToBoard(board, r, c, m), turn));
   function hasAnyLegalMove(color) {
-    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
-      if (board[r][c]?.c === color) {
-        for (const m of getPseudoMoves(board, r, c, castling, enPassant)) {
-          if (!isInCheck(applyMoveToBoard(board, r, c, m), color)) return true;
-        }
-      }
-    }
+    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (board[r][c]?.c === color) for (const m of getPseudoMoves(board, r, c, castling, enPassant)) if (!isInCheck(applyMoveToBoard(board, r, c, m), color)) return true;
     return false;
   }
 
-  function executeMove(fromR, fromC, move, promoType = null) {
-    history.push(cloneState());
-    const piece = board[fromR][fromC];
-    const target = board[move.r][move.c];
+  async function executeMove(fr, fc, m, promo = null) {
+    const piece = board[fr][fc], target = board[m.r][m.c];
     if (target) captured[turn].push({ c: target.c, t: target.t });
-    else if (move.enPassant) {
-      const epPiece = board[fromR][move.c];
-      if (epPiece) captured[turn].push({ c: epPiece.c, t: epPiece.t });
-    }
+    else if (m.enPassant) { const ep = board[fr][m.c]; if (ep) captured[turn].push({ c: ep.c, t: ep.t }); }
+    board = applyMoveToBoard(board, fr, fc, m);
+    if (promo) board[m.r][m.c] = { c: piece.c, t: promo };
+    if (piece.t === 'k') { if (piece.c === 'w') { castling.wK = false; castling.wQ = false; } else { castling.bK = false; castling.bQ = false; } }
+    if (piece.t === 'r') { if (fr === 7 && fc === 0) castling.wQ = false; if (fr === 7 && fc === 7) castling.wK = false; if (fr === 0 && fc === 0) castling.bQ = false; if (fr === 0 && fc === 7) castling.bK = false; }
+    enPassant = m.doublePawn ? { r: (fr + m.r) / 2, c: fc } : null;
+    lastMove = { fromR: fr, fromC: fc, toR: m.r, toC: m.c };
+    selected = null; legalMoves = []; turn = turn === 'w' ? 'b' : 'w';
 
-    board = applyMoveToBoard(board, fromR, fromC, move);
-    if (promoType) board[move.r][move.c] = { c: piece.c, t: promoType };
-
-    if (piece.t === 'k') {
-      if (piece.c === 'w') { castling.wK = false; castling.wQ = false; }
-      else { castling.bK = false; castling.bQ = false; }
+    const checkNow = isInCheck(board, turn);
+    if (!hasAnyLegalMove(turn)) {
+      gameOver = true;
+      if (checkNow) scores[turn === 'w' ? 'b' : 'w'] += 1;
+      else scores.d += 1;
     }
-    if (piece.t === 'r') {
-      if (fromR === 7 && fromC === 0) castling.wQ = false;
-      if (fromR === 7 && fromC === 7) castling.wK = false;
-      if (fromR === 0 && fromC === 0) castling.bQ = false;
-      if (fromR === 0 && fromC === 7) castling.bK = false;
-    }
-    if (move.r === 7 && move.c === 0) castling.wQ = false;
-    if (move.r === 7 && move.c === 7) castling.wK = false;
-    if (move.r === 0 && move.c === 0) castling.bQ = false;
-    if (move.r === 0 && move.c === 7) castling.bK = false;
-
-    enPassant = move.doublePawn ? { r: (fromR + move.r) / 2, c: fromC } : null;
-    lastMove = { fromR, fromC, toR: move.r, toC: move.c };
-    selected = null;
-    legalMoves = [];
-    turn = turn === 'w' ? 'b' : 'w';
-    render();
+    if (currentRoomId && db) await set(ref(db, `rooms/${currentRoomId}/game`), serializeGame());
+    renderBoard();
   }
 
-  function showPromotionModal(fromR, fromC, move, color) {
-    pendingPromotion = { fromR, fromC, move, color };
+  function showPromotionModal(fr, fc, m, color) {
+    pendingPromotion = { fr, fc, m, color };
     promoChoices.innerHTML = '';
-    ['q', 'r', 'b', 'n'].forEach(type => {
+    ['q', 'r', 'b', 'n'].forEach(t => {
       const btn = document.createElement('button');
       btn.className = 'promo-btn';
-      btn.innerHTML = createPieceSVG(color, type);
-      btn.onclick = () => {
-        promoModal.classList.remove('active');
-        executeMove(fromR, fromC, move, type);
-        pendingPromotion = null;
-      };
+      btn.innerHTML = createPieceSVG(color, t);
+      btn.onclick = () => { promoModal.classList.remove('active'); executeMove(fr, fc, m, t); pendingPromotion = null; };
       promoChoices.appendChild(btn);
     });
     promoModal.classList.add('active');
   }
 
   function handleSquareClick(r, c) {
-    if (gameOver || pendingPromotion) return;
+    if (!currentRoomId || !bothReady() || gameOver || pendingPromotion) return;
+    const myColor = myRole === 'host' ? 'w' : 'b';
+    if (turn !== myColor) return;
+
     const move = legalMoves.find(m => m.r === r && m.c === c);
     if (selected && move) {
-      const piece = board[selected.r][selected.c];
-      if (piece.t === 'p' && (move.r === 0 || move.r === 7)) showPromotionModal(selected.r, selected.c, move, piece.c);
+      const p = board[selected.r][selected.c];
+      if (p.t === 'p' && (move.r === 0 || move.r === 7)) showPromotionModal(selected.r, selected.c, move, p.c);
       else executeMove(selected.r, selected.c, move);
       return;
     }
-    const piece = board[r][c];
-    if (piece && piece.c === turn) { selected = { r, c }; legalMoves = getLegalMoves(r, c); }
+    const p = board[r][c];
+    if (p && p.c === turn) { selected = { r, c }; legalMoves = getLegalMoves(r, c); }
     else { selected = null; legalMoves = []; }
-    render();
+    renderBoard();
   }
 
-  function render() {
+  function renderBoard() {
     boardEl.innerHTML = '';
-    const checkNow = isInCheck(board, turn);
-    const kingPos = checkNow ? findKing(board, turn) : null;
-
+    const checkNow = isInCheck(board, turn), kingPos = checkNow ? findKing(board, turn) : null;
     for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
       const sq = document.createElement('div');
       sq.className = 'square ' + ((r + c) % 2 === 0 ? 'light' : 'dark');
-
       if (lastMove && ((lastMove.fromR === r && lastMove.fromC === c) || (lastMove.toR === r && lastMove.toC === c))) sq.classList.add('last-move');
       if (selected && selected.r === r && selected.c === c) sq.classList.add('selected');
       if (kingPos && kingPos.r === r && kingPos.c === c) sq.classList.add('in-check');
-
       const p = board[r][c];
       if (p) sq.innerHTML += createPieceSVG(p.c, p.t);
-
       const legal = legalMoves.find(m => m.r === r && m.c === c);
-      if (legal) {
-        const marker = document.createElement('div');
-        marker.className = (p || legal.enPassant) ? 'capture-ring' : 'move-dot';
-        sq.appendChild(marker);
-      }
+      if (legal) { const mk = document.createElement('div'); mk.className = (p || legal.enPassant) ? 'capture-ring' : 'move-dot'; sq.appendChild(mk); }
       sq.addEventListener('click', () => handleSquareClick(r, c));
       boardEl.appendChild(sq);
     }
 
     turnDot.className = 'turn-dot ' + (turn === 'w' ? 'white' : 'black');
-    turnText.textContent = turn === 'w' ? 'نۆرەی سپییە' : 'نۆرەی ڕەشە';
+    const roleLabel = myRole ? (myRole === 'host' ? ' (تۆ سپی)' : ' (تۆ ڕەش)') : '';
+    turnText.textContent = (turn === 'w' ? 'دۆرێ سپی یە' : 'دۆرێ ڕەش یە') + roleLabel;
 
-    if (!hasAnyLegalMove(turn) && !gameOver) {
-      gameOver = true;
-      if (checkNow) {
-        const winnerColor = turn === 'w' ? 'b' : 'w';
-        const winnerName = winnerColor === 'w' ? 'سپی' : 'ڕەش';
-        scores[winnerColor] += 1;
-        updateScoreUI();
-        statusSub.textContent = `کیش و مات! ${winnerName} بردییەوە`;
-        winTitle.textContent = 'کیش و مات!';
-        winMessage.textContent = `${winnerName} یارییەکەی بردەوە!`;
-      } else {
-        scores.d += 1;
-        updateScoreUI();
-        statusSub.textContent = 'یەکسانبوون (Stalemate)';
-        winTitle.textContent = 'یەکسانبوون!';
-        winMessage.textContent = 'هیچ جووڵەیەکی یاسایی نەما.';
-      }
-      setTimeout(() => winModal.classList.add('active'), 250);
-    } else if (checkNow) statusSub.textContent = 'ئاگاداربە: کیش (Check)!';
-    else if (!gameOver) statusSub.textContent = 'یاری بەردەوامە';
+    if (!currentRoomId) statusSub.textContent = 'سێرڤەرەکێ چێکە یان بچۆ ژوورێ';
+    else if (!bothReady()) statusSub.textContent = 'چاڤەڕێیە هەردووک Ready بکەن...';
+    else if (gameOver) {
+      const winner = checkNow ? (turn === 'w' ? 'ڕەش' : 'سپی') : null;
+      statusSub.textContent = winner ? `کێش و مات! ${winner} بر` : 'وەکهەڤبوون!';
+      document.getElementById('winTitle').textContent = winner ? 'کێش و مات!' : 'وەکهەڤبوون!';
+      document.getElementById('winMessage').textContent = winner ? `${winner} یاری بر!` : 'چ لڤینێن یاسایی نەمان.';
+      winModal.classList.add('active');
+    } else statusSub.textContent = checkNow ? 'ئاگەهداربە: کێش (Check)!' : 'یاری یا بەردەوامە';
 
     capturedTop.innerHTML = captured.b.map(x => createPieceSVG(x.c, x.t)).join('');
     capturedBottom.innerHTML = captured.w.map(x => createPieceSVG(x.c, x.t)).join('');
-    undoBtn.disabled = history.length === 0 || gameOver;
   }
 
-  undoBtn.addEventListener('click', () => {
-    if (!history.length || gameOver) return;
-    const prev = history.pop();
-    ({ board, turn, castling, enPassant, lastMove, captured, gameOver } = prev);
-    selected = null; legalMoves = []; render();
-  });
-  resetBtn.addEventListener('click', initGame);
-  playAgainBtn.addEventListener('click', initGame);
-  resetScoreBtn.addEventListener('click', () => { scores = { w: 0, b: 0, d: 0 }; updateScoreUI(); });
+  async function resetMatchKeepScore() {
+    if (!currentRoomId || myRole !== 'host') return;
+    board = freshBoard(); turn = 'w'; castling = { wK: true, wQ: true, bK: true, bQ: true };
+    enPassant = null; selected = null; legalMoves = []; lastMove = null;
+    captured = { w: [], b: [] }; gameOver = false;
+    winModal.classList.remove('active');
+    await set(ref(db, `rooms/${currentRoomId}/game`), serializeGame());
+    await update(ref(db, `rooms/${currentRoomId}/host`), { ready: false });
+    if (currentRoomData?.guest) await update(ref(db, `rooms/${currentRoomId}/guest`), { ready: false });
+  }
 
-  initGame();
+  document.getElementById('resetBtn').addEventListener('click', resetMatchKeepScore);
+  document.getElementById('playAgainBtn').addEventListener('click', resetMatchKeepScore);
+  document.getElementById('resetScoreBtn').addEventListener('click', async () => {
+    if (!currentRoomId || myRole !== 'host') return;
+    scores = { w: 0, b: 0, d: 0 };
+    await set(ref(db, `rooms/${currentRoomId}/game`), serializeGame());
+  });
+
+  // Init coords & empty board
+  const ranks = [8,7,6,5,4,3,2,1];
+  document.getElementById('filesTop').innerHTML = document.getElementById('filesBottom').innerHTML = FILES.map(f => `<div>${f}</div>`).join('');
+  document.getElementById('ranksLeft').innerHTML = document.getElementById('ranksRight').innerHTML = ranks.map(r => `<div>${r}</div>`).join('');
+  board = freshBoard();
+  renderBoard();
+  subscribeLobby();
 </script>
 </body>
 </html>
