@@ -1,175 +1,128 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ku" dir="rtl">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Shatranj Online</title>
   <style>
     :root {
-      --bg: #111318;
-      --panel: #1b1f29;
-      --card: #232836;
-      --text: #f3f5f9;
-      --muted: #a2acc2;
-      --accent: #3b82f6;
-      --ok: #16a34a;
-      --warn: #d97706;
-      --danger: #dc2626;
-      --light-sq: #f0d9b5;
-      --dark-sq: #b58863;
+      --bg: #14100d;
+      --panel: #221a14;
+      --card: #2d221a;
+      --text: #f7efe6;
+      --muted: #cbb8a4;
+      --accent: #c98a3a;
+      --ok: #2e8b57;
+      --danger: #b91c1c;
+      --light-sq: #edd3ad;
+      --dark-sq: #9b6b43;
       --sel: rgba(59, 130, 246, 0.55);
-      --last: rgba(250, 204, 21, 0.45);
+      --last: rgba(250, 204, 21, 0.42);
+      --hint: rgba(34, 197, 94, 0.55);
+      --cap-hint: rgba(239, 68, 68, 0.62);
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      min-height: 100dvh;
-      background: var(--bg);
-      color: var(--text);
+      margin: 0; padding: 0; width: 100%; min-height: 100dvh;
+      background: var(--bg); color: var(--text);
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       overscroll-behavior: none;
     }
-    .wrap {
-      max-width: 560px;
-      margin: 0 auto;
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .card {
-      background: var(--panel);
-      border: 1px solid rgba(255,255,255,0.08);
-      border-radius: 12px;
-      padding: 12px;
-    }
-    h1, h2, h3 { margin: 0 0 8px; font-weight: 700; }
+    .wrap { max-width: 560px; margin: 0 auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+    .card { background: var(--panel); border: 1px solid rgba(255,255,255,0.1); border-radius: 14px; padding: 12px; }
+    h1, h2 { margin: 0 0 8px; }
     .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     input, button {
-      border-radius: 8px;
-      border: 1px solid rgba(255,255,255,0.14);
-      padding: 10px 12px;
-      font-size: 14px;
-      color: var(--text);
-      background: var(--card);
+      border-radius: 10px; border: 1px solid rgba(255,255,255,0.16);
+      padding: 10px 12px; font-size: 14px; color: var(--text); background: var(--card);
     }
     input { flex: 1; min-width: 120px; }
-    button { cursor: pointer; font-weight: 600; }
-    button.primary { background: var(--accent); border-color: var(--accent); }
+    button { cursor: pointer; font-weight: 700; }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #14100d; }
     button.ok { background: var(--ok); border-color: var(--ok); }
     button.danger { background: var(--danger); border-color: var(--danger); }
     button:disabled { opacity: 0.5; cursor: not-allowed; }
-    .rooms { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
-    .room-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      background: var(--card);
-      padding: 10px;
-      border-radius: 10px;
-    }
     .muted { color: var(--muted); font-size: 12px; }
-    .board-wrap {
-      width: 100%;
-      aspect-ratio: 1 / 1;
-      display: grid;
-      grid-template-columns: repeat(8, 1fr);
-      grid-template-rows: repeat(8, 1fr);
-      border-radius: 10px;
-      overflow: hidden;
-      border: 2px solid #374151;
-    }
-    .sq {
-      position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      user-select: none;
-    }
+    .hidden { display: none !important; }
+    .rooms { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+    .room-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: var(--card); padding: 10px; border-radius: 10px; }
+    .players { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .pbox { background: var(--card); padding: 8px 10px; border-radius: 10px; font-size: 13px; }
+    .banner { padding: 10px 12px; border-radius: 10px; background: rgba(201,138,58,0.18); border: 1px solid rgba(201,138,58,0.45); font-size: 13px; }
+
+    .board-stage { position: relative; width: 100%; aspect-ratio: 1 / 1; margin-top: 10px; border-radius: 12px; overflow: hidden; border: 2px solid #5c3d24; }
+    .board-wrap { width: 100%; height: 100%; display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); }
+    .sq { position: relative; display: flex; align-items: center; justify-content: center; user-select: none; }
     .sq.light { background: var(--light-sq); }
     .sq.dark { background: var(--dark-sq); }
-    .sq.last::after {
-      content: "";
-      position: inset 0;
-      inset: 0;
-      background: var(--last);
-      pointer-events: none;
+    .sq.last::after { content: ""; position: absolute; inset: 0; background: var(--last); pointer-events: none; }
+    .sq.sel::before { content: ""; position: absolute; inset: 0; background: var(--sel); z-index: 2; pointer-events: none; }
+    .sq.hint::after {
+      content: ""; position: absolute; width: 32%; height: 32%; border-radius: 50%;
+      background: var(--hint); box-shadow: 0 0 0 2px rgba(255,255,255,0.45); z-index: 3; pointer-events: none;
     }
-    .sq.sel::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background: var(--sel);
-      z-index: 1;
-      pointer-events: none;
+    .sq.cap-hint::after {
+      content: ""; position: absolute; inset: 7%; border-radius: 18%;
+      border: 4px solid var(--cap-hint); z-index: 3; pointer-events: none;
     }
     .sq svg { width: 84%; height: 84%; z-index: 2; pointer-events: none; }
-    .players {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
+
+    .anim-layer { position: absolute; inset: 0; pointer-events: none; z-index: 10; }
+    .anim-piece {
+      position: absolute; width: 12.5%; height: 12.5%;
+      display: flex; align-items: center; justify-content: center;
+      transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
     }
-    .pbox {
-      background: var(--card);
-      padding: 8px 10px;
-      border-radius: 10px;
-      font-size: 13px;
-    }
-    .hidden { display: none !important; }
-    .banner {
-      padding: 10px 12px;
-      border-radius: 10px;
-      background: rgba(59, 130, 246, 0.16);
-      border: 1px solid rgba(59, 130, 246, 0.4);
-      font-size: 13px;
-    }
+    .anim-piece svg { width: 84%; height: 84%; filter: drop-shadow(0 6px 8px rgba(0,0,0,0.45)); }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <!-- Lobby -->
     <div id="lobbyView" class="card">
-      <h1>Shatranj Online</h1>
-      <div class="muted">Realtime multiplayer chess lobby</div>
+      <h1>شەترەنجا ئۆنلاین</h1>
+      <div class="muted">لۆبییا یارییا دوو کەسی</div>
       <div class="row" style="margin-top:10px;">
-        <input id="playerName" placeholder="Your name" maxlength="18" />
-        <input id="roomName" placeholder="Room name" maxlength="20" />
+        <input id="playerName" placeholder="ناڤێ تە" maxlength="18" />
+        <input id="roomName" placeholder="ناڤێ سێرڤەری" maxlength="20" />
       </div>
       <div class="row" style="margin-top:8px;">
-        <input id="roomPass" type="password" placeholder="Optional room password" maxlength="24" />
-        <button id="createRoomBtn" class="primary">Create Room</button>
+        <input id="roomPass" type="password" placeholder="پاسۆرد (ئارەزوومەندانە)" maxlength="24" />
+        <button id="createRoomBtn" class="primary">سێرڤەری چێکە</button>
       </div>
       <div id="lobbyMsg" class="muted" style="margin-top:8px;"></div>
       <div id="roomsList" class="rooms"></div>
     </div>
 
-    <!-- Room / Game -->
     <div id="gameView" class="card hidden">
       <div class="row" style="justify-content:space-between;">
         <div>
-          <h2 id="roomTitle" style="margin:0;">Room</h2>
-          <div id="statusText" class="muted">Waiting...</div>
+          <h2 id="roomTitle" style="margin:0;">سێرڤەر</h2>
+          <div id="statusText" class="muted">چاوەڕێی یاریزانان...</div>
         </div>
-        <button id="leaveBtn" class="danger">Leave</button>
+        <div class="row">
+          <button id="soundBtn">🔊 دەنگ</button>
+          <button id="leaveBtn" class="danger">دەرکەڤە</button>
+        </div>
       </div>
 
       <div class="players" style="margin-top:10px;">
-        <div id="whiteBox" class="pbox">White: -</div>
-        <div id="blackBox" class="pbox">Black: -</div>
+        <div id="whiteBox" class="pbox">سپی: -</div>
+        <div id="blackBox" class="pbox">ڕەش: -</div>
       </div>
 
       <div class="row" style="margin-top:10px;">
-        <button id="readyBtn" class="ok">Ready</button>
-        <button id="kickBtn" class="danger hidden">Kick Guest</button>
-        <button id="rematchBtn" class="primary hidden">New Match</button>
+        <button id="readyBtn" class="ok">ئامادەمە (Ready)</button>
+        <button id="kickBtn" class="danger hidden">مێڤانی دەربکە</button>
+        <button id="rematchBtn" class="primary hidden">یارییا نوو</button>
       </div>
 
       <div id="resultBanner" class="banner hidden" style="margin-top:10px;"></div>
 
-      <div id="board" class="board-wrap" style="margin-top:10px;"></div>
+      <div class="board-stage">
+        <div id="board" class="board-wrap"></div>
+        <div id="animLayer" class="anim-layer"></div>
+      </div>
     </div>
   </div>
 
@@ -188,6 +141,44 @@
 
     if (screen.orientation && screen.orientation.lock) {
       screen.orientation.lock("portrait").catch(() => {});
+    }
+
+    // Web Audio Sound Engine
+    let soundEnabled = true;
+    let audioCtx = null;
+    function ensureAudio() {
+      if (!soundEnabled) return null;
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+      return audioCtx;
+    }
+    function playTone(freq, dur, type = "triangle", gainVal = 0.14, delay = 0) {
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      const now = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.02);
+    }
+    function playSfx(kind) {
+      if (!soundEnabled) return;
+      if (kind === "select") playTone(520, 0.06, "sine", 0.08);
+      else if (kind === "move") { playTone(260, 0.09, "triangle", 0.14); playTone(390, 0.06, "sine", 0.06, 0.03); }
+      else if (kind === "capture") { playTone(170, 0.14, "sawtooth", 0.14); playTone(120, 0.16, "triangle", 0.15, 0.04); }
+      else if (kind === "check") { playTone(740, 0.11, "square", 0.09); playTone(980, 0.15, "square", 0.09, 0.11); }
+      else if (kind === "win") { playTone(523, 0.13, "triangle", 0.13, 0); playTone(659, 0.13, "triangle", 0.13, 0.12); playTone(784, 0.25, "triangle", 0.15, 0.24); }
+      else if (kind === "error") playTone(180, 0.12, "sawtooth", 0.09);
     }
 
     const clientId = localStorage.getItem("shatranj_cid") || ("u_" + crypto.randomUUID().slice(0, 8));
@@ -220,8 +211,18 @@
     let roomUnsub = null;
     let currentRoom = null;
     let selectedSq = null;
+    let legalTargets = [];
+    let lastAnimSeq = 0;
+    let pendingAnimMove = null;
+    let lastRenderedStatus = null;
 
     const el = (id) => document.getElementById(id);
+
+    el("soundBtn").onclick = () => {
+      soundEnabled = !soundEnabled;
+      el("soundBtn").textContent = soundEnabled ? "🔊 دەنگ" : "🔇 بێدەنگ";
+      if (soundEnabled) playSfx("select");
+    };
 
     async function hashPass(str) {
       if (!str) return "";
@@ -234,8 +235,7 @@
     function sameSide(a, b) { return a && b && (isWhite(a) === isWhite(b)); }
 
     function isPathClear(board, r1, c1, r2, c2) {
-      const dr = Math.sign(r2 - r1);
-      const dc = Math.sign(c2 - c1);
+      const dr = Math.sign(r2 - r1), dc = Math.sign(c2 - c1);
       let r = r1 + dr, c = c1 + dc;
       while (r !== r2 || c !== c2) {
         if (board[r][c]) return false;
@@ -246,15 +246,11 @@
 
     function isPseudoLegal(board, r1, c1, r2, c2) {
       if (r1 === r2 && c1 === c2) return false;
-      const p = board[r1][c1];
-      const t = board[r2][c2];
+      const p = board[r1][c1], t = board[r2][c2];
       if (!p || sameSide(p, t)) return false;
-      const dr = r2 - r1, dc = c2 - c1;
-      const adr = Math.abs(dr), adc = Math.abs(dc);
-      const type = p.toLowerCase();
+      const dr = r2 - r1, dc = c2 - c1, adr = Math.abs(dr), adc = Math.abs(dc), type = p.toLowerCase();
       if (type === "p") {
-        const dir = isWhite(p) ? -1 : 1;
-        const startRow = isWhite(p) ? 6 : 1;
+        const dir = isWhite(p) ? -1 : 1, startRow = isWhite(p) ? 6 : 1;
         if (dc === 0 && !t) {
           if (dr === dir) return true;
           if (r1 === startRow && dr === dir * 2 && !board[r1 + dir][c1]) return true;
@@ -279,33 +275,33 @@
     function isInCheck(board, whiteTurn) {
       const king = findKing(board, whiteTurn);
       if (!king) return true;
-      for (let r = 0; r < 8; r++) {
-        for (let c = 0; c < 8; c++) {
-          const p = board[r][c];
-          if (!p) continue;
-          if (whiteTurn ? isBlack(p) : isWhite(p)) {
-            if (isPseudoLegal(board, r, c, king[0], king[1])) return true;
-          }
-        }
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+        const p = board[r][c];
+        if (p && (whiteTurn ? isBlack(p) : isWhite(p)) && isPseudoLegal(board, r, c, king[0], king[1])) return true;
       }
       return false;
     }
 
+    function getLegalMovesForSquare(board, r1, c1) {
+      const p = board[r1][c1];
+      if (!p) return [];
+      const whiteTurn = isWhite(p);
+      const moves = [];
+      for (let r2 = 0; r2 < 8; r2++) for (let c2 = 0; c2 < 8; c2++) {
+        if (!isPseudoLegal(board, r1, c1, r2, c2)) continue;
+        const copy = board.map(row => [...row]);
+        copy[r2][c2] = copy[r1][c1];
+        copy[r1][c1] = "";
+        if (!isInCheck(copy, whiteTurn)) moves.push([r2, c2]);
+      }
+      return moves;
+    }
+
     function hasAnyLegalMove(board, whiteTurn) {
-      for (let r1 = 0; r1 < 8; r1++) {
-        for (let c1 = 0; c1 < 8; c1++) {
-          const p = board[r1][c1];
-          if (!p || (whiteTurn ? !isWhite(p) : !isBlack(p))) continue;
-          for (let r2 = 0; r2 < 8; r2++) {
-            for (let c2 = 0; c2 < 8; c2++) {
-              if (!isPseudoLegal(board, r1, c1, r2, c2)) continue;
-              const copy = board.map(row => [...row]);
-              copy[r2][c2] = copy[r1][c1];
-              copy[r1][c1] = "";
-              if (!isInCheck(copy, whiteTurn)) return true;
-            }
-          }
-        }
+      for (let r1 = 0; r1 < 8; r1++) for (let c1 = 0; c1 < 8; c1++) {
+        const p = board[r1][c1];
+        if (!p || (whiteTurn ? !isWhite(p) : !isBlack(p))) continue;
+        if (getLegalMovesForSquare(board, r1, c1).length) return true;
       }
       return false;
     }
@@ -317,7 +313,36 @@
       return null;
     }
 
-    function renderBoard(room) {
+    function animatePieceSlide(piece, from, to, flip, hideSqKey) {
+      const layer = el("animLayer");
+      layer.innerHTML = "";
+      if (!piece || !SVG_PIECES[piece]) return;
+
+      const vFromR = flip ? 7 - from[0] : from[0];
+      const vFromC = flip ? 7 - from[1] : from[1];
+      const vToR = flip ? 7 - to[0] : to[0];
+      const vToC = flip ? 7 - to[1] : to[1];
+
+      const ghost = document.createElement("div");
+      ghost.className = "anim-piece";
+      ghost.innerHTML = SVG_PIECES[piece];
+      ghost.style.transform = `translate(${vFromC * 100}%, ${vFromR * 100}%)`;
+      layer.appendChild(ghost);
+
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          ghost.style.transform = `translate(${vToC * 100}%, ${vToR * 100}%)`;
+        });
+      });
+
+      setTimeout(() => {
+        ghost.remove();
+        const sq = el("board").querySelector(`[data-sq="${hideSqKey}"]`);
+        if (sq && !sq.innerHTML) sq.innerHTML = SVG_PIECES[piece];
+      }, 360);
+    }
+
+    function renderBoard(room, hideTargetKey = null) {
       const boardEl = el("board");
       boardEl.innerHTML = "";
       const color = myColor(room);
@@ -326,21 +351,20 @@
       const last = room.lastMove || null;
 
       for (let vi = 0; vi < 64; vi++) {
-        const vr = Math.floor(vi / 8);
-        const vc = vi % 8;
-        const r = flip ? 7 - vr : vr;
-        const c = flip ? 7 - vc : vc;
+        const vr = Math.floor(vi / 8), vc = vi % 8;
+        const r = flip ? 7 - vr : vr, c = flip ? 7 - vc : vc;
+        const key = `${r}-${c}`;
 
         const sq = document.createElement("div");
+        sq.dataset.sq = key;
         sq.className = `sq ${(r + c) % 2 === 0 ? "light" : "dark"}`;
-        if (last && ((last.from[0] === r && last.from[1] === c) || (last.to[0] === r && last.to[1] === c))) {
-          sq.classList.add("last");
-        }
-        if (selectedSq && selectedSq[0] === r && selectedSq[1] === c) {
-          sq.classList.add("sel");
+        if (last && ((last.from[0] === r && last.from[1] === c) || (last.to[0] === r && last.to[1] === c))) sq.classList.add("last");
+        if (selectedSq && selectedSq[0] === r && selectedSq[1] === c) sq.classList.add("sel");
+        if (legalTargets.some(([tr, tc]) => tr === r && tc === c)) {
+          sq.classList.add(board[r][c] ? "cap-hint" : "hint");
         }
         const piece = board[r][c];
-        if (piece && SVG_PIECES[piece]) sq.innerHTML = SVG_PIECES[piece];
+        if (piece && SVG_PIECES[piece] && key !== hideTargetKey) sq.innerHTML = SVG_PIECES[piece];
         sq.onclick = () => onSquareClick(r, c);
         boardEl.appendChild(sq);
       }
@@ -354,10 +378,13 @@
 
       const board = room.board.map(row => [...row]);
       const piece = board[r][c];
+      const mine = piece && ((color === "white" && isWhite(piece)) || (color === "black" && isBlack(piece)));
 
       if (!selectedSq) {
-        if (piece && ((color === "white" && isWhite(piece)) || (color === "black" && isBlack(piece)))) {
+        if (mine) {
           selectedSq = [r, c];
+          legalTargets = getLegalMovesForSquare(board, r, c);
+          playSfx("select");
           renderBoard(room);
         }
         return;
@@ -365,56 +392,61 @@
 
       const [r1, c1] = selectedSq;
       if (r1 === r && c1 === c) {
-        selectedSq = null;
+        selectedSq = null; legalTargets = [];
         renderBoard(room);
         return;
       }
 
-      const moving = board[r1][c1];
-      if (!isPseudoLegal(board, r1, c1, r, c)) {
-        if (piece && ((color === "white" && isWhite(piece)) || (color === "black" && isBlack(piece)))) {
+      const isTarget = legalTargets.some(([tr, tc]) => tr === r && tc === c);
+      if (!isTarget) {
+        if (mine) {
           selectedSq = [r, c];
+          legalTargets = getLegalMovesForSquare(board, r, c);
+          playSfx("select");
           renderBoard(room);
+        } else {
+          playSfx("error");
         }
         return;
       }
 
+      const moving = board[r1][c1];
+      const captured = !!board[r][c];
       const nextBoard = board.map(row => [...row]);
       nextBoard[r][c] = moving;
       nextBoard[r1][c1] = "";
       if (moving === "P" && r === 0) nextBoard[r][c] = "Q";
       if (moving === "p" && r === 7) nextBoard[r][c] = "q";
 
-      const whiteTurn = color === "white";
-      if (isInCheck(nextBoard, whiteTurn)) {
-        el("statusText").textContent = "Illegal move: King is in check!";
-        return;
-      }
-
-      const nextTurn = whiteTurn ? "black" : "white";
+      const nextTurn = color === "white" ? "black" : "white";
       const nextWhiteTurn = nextTurn === "white";
       const opponentInCheck = isInCheck(nextBoard, nextWhiteTurn);
       const opponentHasMove = hasAnyLegalMove(nextBoard, nextWhiteTurn);
 
-      let status = "playing";
-      let winner = null;
-      let score = { ...(room.score || { white: 0, black: 0 }) };
-
+      let status = "playing", winner = null;
+      const score = { ...(room.score || { white: 0, black: 0 }) };
       if (!opponentHasMove) {
         status = "finished";
-        if (opponentInCheck) {
-          winner = color;
-          score[color] = (score[color] || 0) + 1;
-        } else {
-          winner = "draw";
-        }
+        if (opponentInCheck) { winner = color; score[color] = (score[color] || 0) + 1; }
+        else winner = "draw";
       }
 
+      const animSeq = (room.animSeq || 0) + 1;
+      lastAnimSeq = animSeq;
+      pendingAnimMove = { piece: nextBoard[r][c], from: [r1, c1], to: [r, c], captured, inCheck: opponentInCheck, status, winner, color };
+
       selectedSq = null;
+      legalTargets = [];
+      renderBoard(room, `${r}-${c}`);
+      animatePieceSlide(pendingAnimMove.piece, [r1, c1], [r, c], color === "black", `${r}-${c}`);
+      playSfx(status === "finished" && winner === color ? "win" : opponentInCheck ? "check" : captured ? "capture" : "move");
+
       await update(ref(db, `rooms/${currentRoomId}`), {
         board: nextBoard,
         turn: nextTurn,
         lastMove: { from: [r1, c1], to: [r, c] },
+        animSeq,
+        lastCaptured: captured,
         status,
         winner,
         score
@@ -423,57 +455,70 @@
 
     function renderRoom(room) {
       currentRoom = room;
-      if (!room) {
-        leaveToLobby("Room closed or you were kicked.");
-        return;
-      }
-      const w = room.players?.white;
-      const b = room.players?.black;
-      if (w?.id !== clientId && b?.id !== clientId) {
-        leaveToLobby("You were removed from the room.");
-        return;
-      }
+      if (!room) return leaveToLobby("سێرڤەر هاتە داخستن یان تۆ هاتییە دەرکرن.");
+      const w = room.players?.white, b = room.players?.black;
+      if (w?.id !== clientId && b?.id !== clientId) return leaveToLobby("تۆ ژ سێرڤەری هاتییە دەرکرن.");
 
       el("lobbyView").classList.add("hidden");
       el("gameView").classList.remove("hidden");
-      el("roomTitle").textContent = room.name || "Room";
+      el("roomTitle").textContent = room.name || "سێرڤەر";
 
       const score = room.score || { white: 0, black: 0 };
-      el("whiteBox").textContent = `White (${score.white || 0}): ${w ? w.name : "-"} ${w?.ready ? "✅" : "⏳"}`;
-      el("blackBox").textContent = `Black (${score.black || 0}): ${b ? b.name : "-"} ${b?.ready ? "✅" : "⏳"}`;
+      el("whiteBox").textContent = `سپی (${score.white || 0}): ${w ? w.name : "-"} ${w?.ready ? "✅" : "⏳"}`;
+      el("blackBox").textContent = `ڕەش (${score.black || 0}): ${b ? b.name : "-"} ${b?.ready ? "✅" : "⏳"}`;
 
       const color = myColor(room);
       const isHost = room.hostId === clientId;
       const me = room.players?.[color];
 
-      el("readyBtn").textContent = me?.ready ? "Unready" : "Ready";
+      el("readyBtn").textContent = me?.ready ? "نەئامادەمە" : "ئامادەمە (Ready)";
       el("kickBtn").classList.toggle("hidden", !(isHost && b));
       el("rematchBtn").classList.toggle("hidden", room.status !== "finished");
 
       if (room.status === "lobby") {
-        el("statusText").textContent = "Waiting for both players to Ready up...";
+        el("statusText").textContent = "چاوەڕێی هەردوو یاریزانان بۆ Ready...";
         el("resultBanner").classList.add("hidden");
       } else if (room.status === "playing") {
-        const chk = isInCheck(room.board, room.turn === "white") ? " — CHECK!" : "";
-        el("statusText").textContent = `Turn: ${room.turn.toUpperCase()}${chk}`;
+        const chk = isInCheck(room.board, room.turn === "white") ? " — کش (CHECK)!" : "";
+        el("statusText").textContent = `دۆر: ${room.turn === "white" ? "سپی" : "ڕەش"}${chk}`;
         el("resultBanner").classList.add("hidden");
       } else {
-        el("statusText").textContent = "Match finished";
+        el("statusText").textContent = "یاری ب دویماهی هات";
         el("resultBanner").classList.remove("hidden");
-        el("resultBanner").textContent =
-          room.winner === "draw"
-            ? `Draw! Score — White ${score.white || 0} : ${score.black || 0} Black`
-            : `${(room.winner || "").toUpperCase()} wins! Score — White ${score.white || 0} : ${score.black || 0} Black`;
+        const wName = room.winner === "white" ? "سپی" : "ڕەش";
+        el("resultBanner").textContent = room.winner === "draw"
+          ? `یەکسانبوون! ئەنجام: سپی ${score.white || 0} - ${score.black || 0} ڕەش`
+          : `${wName} سەرکەفت! ئەنجام: سپی ${score.white || 0} - ${score.black || 0} ڕەش`;
       }
 
-      renderBoard(room);
+      const incomingSeq = room.animSeq || 0;
+      let hideKey = null;
+      if (incomingSeq > lastAnimSeq && room.lastMove) {
+        lastAnimSeq = incomingSeq;
+        const { from, to } = room.lastMove;
+        const piece = room.board?.[to[0]]?.[to[1]];
+        hideKey = `${to[0]}-${to[1]}`;
+        renderBoard(room, hideKey);
+        animatePieceSlide(piece, from, to, color === "black", hideKey);
+        const inChk = room.status === "playing" && isInCheck(room.board, room.turn === "white");
+        if (room.status === "finished" && room.winner === color) playSfx("win");
+        else if (inChk) playSfx("check");
+        else if (room.lastCaptured) playSfx("capture");
+        else playSfx("move");
+      } else {
+        renderBoard(room);
+      }
+
+      if (lastRenderedStatus !== "finished" && room.status === "finished" && !pendingAnimMove) {
+        playSfx(room.winner === color ? "win" : "error");
+      }
+      pendingAnimMove = null;
+      lastRenderedStatus = room.status;
     }
 
     function leaveToLobby(msg = "") {
       if (roomUnsub) { roomUnsub(); roomUnsub = null; }
-      currentRoomId = null;
-      currentRoom = null;
-      selectedSq = null;
+      currentRoomId = null; currentRoom = null; selectedSq = null; legalTargets = [];
       el("gameView").classList.add("hidden");
       el("lobbyView").classList.remove("hidden");
       if (msg) el("lobbyMsg").textContent = msg;
@@ -482,30 +527,23 @@
     function subscribeRoom(roomId) {
       if (roomUnsub) roomUnsub();
       currentRoomId = roomId;
-      const r = ref(db, `rooms/${roomId}`);
-      roomUnsub = onValue(r, (snap) => renderRoom(snap.val()));
+      roomUnsub = onValue(ref(db, `rooms/${roomId}`), (snap) => renderRoom(snap.val()));
     }
 
     el("createRoomBtn").onclick = async () => {
-      const name = (el("roomName").value || "Shatranj Room").trim();
-      const playerName = (el("playerName").value || "Host").trim();
+      ensureAudio();
+      const name = (el("roomName").value || "سێرڤەرێ شەترەنجێ").trim();
+      const playerName = (el("playerName").value || "خاوەن").trim();
       const passHash = await hashPass(el("roomPass").value);
       const roomId = "room_" + Date.now().toString(36);
 
       await set(ref(db, `rooms/${roomId}`), {
-        name,
-        hostId: clientId,
-        passHash,
-        status: "lobby",
-        turn: "white",
-        winner: null,
-        lastMove: null,
-        score: { white: 0, black: 0 },
-        board: INITIAL_BOARD,
-        players: {
-          white: { id: clientId, name: playerName, ready: false }
-        }
+        name, hostId: clientId, passHash, status: "lobby", turn: "white",
+        winner: null, lastMove: null, animSeq: 0, lastCaptured: false,
+        score: { white: 0, black: 0 }, board: INITIAL_BOARD,
+        players: { white: { id: clientId, name: playerName, ready: false } }
       });
+      playSfx("select");
       subscribeRoom(roomId);
     };
 
@@ -515,6 +553,7 @@
       if (!color) return;
       const nextReady = !currentRoom.players[color].ready;
       await update(ref(db, `rooms/${currentRoomId}/players/${color}`), { ready: nextReady });
+      playSfx("select");
 
       const snap = await get(ref(db, `rooms/${currentRoomId}`));
       const r = snap.val();
@@ -532,20 +571,15 @@
     el("rematchBtn").onclick = async () => {
       if (!currentRoom) return;
       await update(ref(db, `rooms/${currentRoomId}`), {
-        board: INITIAL_BOARD,
-        turn: "white",
-        lastMove: null,
-        winner: null,
-        status: "playing"
+        board: INITIAL_BOARD, turn: "white", lastMove: null, winner: null, lastCaptured: false, status: "playing"
       });
     };
 
     el("leaveBtn").onclick = async () => {
       if (!currentRoom) return leaveToLobby();
       const color = myColor(currentRoom);
-      if (currentRoom.hostId === clientId) {
-        await remove(ref(db, `rooms/${currentRoomId}`));
-      } else if (color) {
+      if (currentRoom.hostId === clientId) await remove(ref(db, `rooms/${currentRoomId}`));
+      else if (color) {
         await remove(ref(db, `rooms/${currentRoomId}/players/${color}`));
         await update(ref(db, `rooms/${currentRoomId}`), { status: "lobby" });
       }
@@ -558,7 +592,7 @@
       list.innerHTML = "";
       const entries = Object.entries(data);
       if (!entries.length) {
-        list.innerHTML = '<div class="muted">No rooms yet. Create one above.</div>';
+        list.innerHTML = '<div class="muted">چ سێرڤەر نینن. ئێکێ ل سەری چێکە.</div>';
         return;
       }
       for (const [id, room] of entries) {
@@ -566,24 +600,23 @@
         div.className = "room-item";
         const pCount = (room.players?.white ? 1 : 0) + (room.players?.black ? 1 : 0);
         const lock = room.passHash ? " 🔒" : "";
-        div.innerHTML = `<div><strong>${room.name || id}</strong>${lock}<div class="muted">${pCount}/2 players • ${room.status}</div></div>`;
+        div.innerHTML = `<div><strong>${room.name || id}</strong>${lock}<div class="muted">${pCount}/2 یاریزان • ${room.status}</div></div>`;
         const btn = document.createElement("button");
-        btn.textContent = "Join";
+        btn.textContent = "بچۆ ژوور";
         btn.disabled = pCount >= 2;
         btn.onclick = async () => {
+          ensureAudio();
           if (room.passHash) {
-            const entered = prompt("Room password:");
-            if ((await hashPass(entered || "")) !== room.passHash) {
-              alert("Wrong password");
-              return;
-            }
+            const entered = prompt("پاسۆردێ سێرڤەری:");
+            if ((await hashPass(entered || "")) !== room.passHash) { alert("پاسۆرد شاشە"); return; }
           }
           const fresh = (await get(child(ref(db), `rooms/${id}`))).val();
           if (!fresh) return;
           const slot = !fresh.players?.white ? "white" : (!fresh.players?.black ? "black" : null);
-          if (!slot) return alert("Room is full");
-          const playerName = (el("playerName").value || "Guest").trim();
+          if (!slot) return alert("سێرڤەر یێ تژییە");
+          const playerName = (el("playerName").value || "مێڤان").trim();
           await set(ref(db, `rooms/${id}/players/${slot}`), { id: clientId, name: playerName, ready: false });
+          playSfx("select");
           subscribeRoom(id);
         };
         div.appendChild(btn);
