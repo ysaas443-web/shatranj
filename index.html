@@ -18,8 +18,8 @@
       --dark-sq: #9b6b43;
       --sel: rgba(59, 130, 246, 0.55);
       --last: rgba(250, 204, 21, 0.42);
-      --hint: rgba(34, 197, 94, 0.55);
-      --cap-hint: rgba(239, 68, 68, 0.62);
+      --hint: rgba(34, 197, 94, 0.65);
+      --cap-hint: rgba(239, 68, 68, 0.72);
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
@@ -59,7 +59,7 @@
     .sq.sel::before { content: ""; position: absolute; inset: 0; background: var(--sel); z-index: 2; pointer-events: none; }
     .sq.hint::after {
       content: ""; position: absolute; width: 32%; height: 32%; border-radius: 50%;
-      background: var(--hint); box-shadow: 0 0 0 2px rgba(255,255,255,0.45); z-index: 3; pointer-events: none;
+      background: var(--hint); box-shadow: 0 0 0 2px rgba(255,255,255,0.5); z-index: 3; pointer-events: none;
     }
     .sq.cap-hint::after {
       content: ""; position: absolute; inset: 7%; border-radius: 18%;
@@ -67,21 +67,26 @@
     }
     .sq svg { width: 84%; height: 84%; z-index: 2; pointer-events: none; }
 
-    .anim-layer { position: absolute; inset: 0; pointer-events: none; z-index: 10; }
+    .anim-layer { position: absolute; inset: 0; pointer-events: none; z-index: 12; }
     .anim-piece {
       position: absolute; width: 12.5%; height: 12.5%;
       display: flex; align-items: center; justify-content: center;
-      transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1);
+      transition: transform 520ms cubic-bezier(0.25, 0.85, 0.3, 1);
       will-change: transform;
     }
-    .anim-piece svg { width: 84%; height: 84%; filter: drop-shadow(0 6px 8px rgba(0,0,0,0.45)); }
+    .anim-piece svg { width: 88%; height: 88%; filter: drop-shadow(0 10px 12px rgba(0,0,0,0.55)); }
   </style>
 </head>
 <body>
   <div class="wrap">
     <div id="lobbyView" class="card">
-      <h1>شەترەنجا ئۆنلاین</h1>
-      <div class="muted">لۆبییا یارییا دوو کەسی</div>
+      <div class="row" style="justify-content:space-between;">
+        <div>
+          <h1 style="margin:0;">شەترەنجا ئۆنلاین</h1>
+          <div class="muted">لۆبییا یارییا دوو کەسی</div>
+        </div>
+        <button id="lobbySoundBtn">🔊 دەنگ</button>
+      </div>
       <div class="row" style="margin-top:10px;">
         <input id="playerName" placeholder="ناڤێ تە" maxlength="18" />
         <input id="roomName" placeholder="ناڤێ سێرڤەری" maxlength="20" />
@@ -129,7 +134,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
     import {
-      getDatabase, ref, set, update, remove, onValue, get, child
+      getDatabase, ref, set, update, remove, onValue, get, child, onDisconnect
     } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
 
     const FIREBASE_CONFIG = {
@@ -155,7 +160,7 @@
       if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
       return audioCtx;
     }
-    function playTone(freq, dur, type = "triangle", gainVal = 0.14, delay = 0) {
+    function playTone(freq, dur, type = "triangle", gainVal = 0.22, delay = 0) {
       const ctx = ensureAudio();
       if (!ctx) return;
       const now = ctx.currentTime + delay;
@@ -169,17 +174,43 @@
       osc.connect(gain);
       gain.connect(ctx.destination);
       osc.start(now);
-      osc.stop(now + dur + 0.02);
+      osc.stop(now + dur + 0.03);
     }
     function playSfx(kind) {
       if (!soundEnabled) return;
-      if (kind === "select") playTone(520, 0.06, "sine", 0.08);
-      else if (kind === "move") { playTone(260, 0.09, "triangle", 0.14); playTone(390, 0.06, "sine", 0.06, 0.03); }
-      else if (kind === "capture") { playTone(170, 0.14, "sawtooth", 0.14); playTone(120, 0.16, "triangle", 0.15, 0.04); }
-      else if (kind === "check") { playTone(740, 0.11, "square", 0.09); playTone(980, 0.15, "square", 0.09, 0.11); }
-      else if (kind === "win") { playTone(523, 0.13, "triangle", 0.13, 0); playTone(659, 0.13, "triangle", 0.13, 0.12); playTone(784, 0.25, "triangle", 0.15, 0.24); }
-      else if (kind === "error") playTone(180, 0.12, "sawtooth", 0.09);
+      if (kind === "select") playTone(560, 0.08, "sine", 0.14);
+      else if (kind === "move") {
+        playTone(240, 0.09, "triangle", 0.22, 0);
+        playTone(320, 0.09, "triangle", 0.18, 0.12);
+        playTone(430, 0.08, "sine", 0.14, 0.24);
+      } else if (kind === "capture") {
+        playTone(190, 0.15, "sawtooth", 0.22, 0);
+        playTone(125, 0.2, "triangle", 0.24, 0.08);
+      } else if (kind === "check") {
+        playTone(760, 0.12, "square", 0.15, 0);
+        playTone(1020, 0.18, "square", 0.15, 0.13);
+      } else if (kind === "win") {
+        playTone(523, 0.15, "triangle", 0.2, 0);
+        playTone(659, 0.15, "triangle", 0.2, 0.15);
+        playTone(784, 0.3, "triangle", 0.22, 0.3);
+      } else if (kind === "error") playTone(180, 0.14, "sawtooth", 0.14);
     }
+
+    function syncSoundButtons() {
+      const label = soundEnabled ? "🔊 دەنگ" : "🔇 بێدەنگ";
+      el("soundBtn").textContent = label;
+      el("lobbySoundBtn").textContent = label;
+    }
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      syncSoundButtons();
+      if (soundEnabled) {
+        ensureAudio();
+        playSfx("select");
+      }
+    }
+    el("soundBtn").onclick = toggleSound;
+    el("lobbySoundBtn").onclick = toggleSound;
 
     const clientId = localStorage.getItem("shatranj_cid") || ("u_" + crypto.randomUUID().slice(0, 8));
     localStorage.setItem("shatranj_cid", clientId);
@@ -215,14 +246,9 @@
     let lastAnimSeq = 0;
     let pendingAnimMove = null;
     let lastRenderedStatus = null;
+    let activeDisconnectCancel = null;
 
     const el = (id) => document.getElementById(id);
-
-    el("soundBtn").onclick = () => {
-      soundEnabled = !soundEnabled;
-      el("soundBtn").textContent = soundEnabled ? "🔊 دەنگ" : "🔇 بێدەنگ";
-      if (soundEnabled) playSfx("select");
-    };
 
     async function hashPass(str) {
       if (!str) return "";
@@ -313,7 +339,24 @@
       return null;
     }
 
-    function animatePieceSlide(piece, from, to, flip, hideSqKey) {
+    async function bindDisconnectCleanup(roomId, role) {
+      if (activeDisconnectCancel) {
+        try { await activeDisconnectCancel.cancel(); } catch (_) {}
+        activeDisconnectCancel = null;
+      }
+      if (!roomId) return;
+      if (role === "host") {
+        const d = onDisconnect(ref(db, `rooms/${roomId}`));
+        await d.remove();
+        activeDisconnectCancel = d;
+      } else if (role === "white" || role === "black") {
+        const d = onDisconnect(ref(db, `rooms/${roomId}/players/${role}`));
+        await d.remove();
+        activeDisconnectCancel = d;
+      }
+    }
+
+    function animatePieceWalk(piece, from, to, flip, hideSqKey) {
       const layer = el("animLayer");
       layer.innerHTML = "";
       if (!piece || !SVG_PIECES[piece]) return;
@@ -326,12 +369,12 @@
       const ghost = document.createElement("div");
       ghost.className = "anim-piece";
       ghost.innerHTML = SVG_PIECES[piece];
-      ghost.style.transform = `translate(${vFromC * 100}%, ${vFromR * 100}%)`;
+      ghost.style.transform = `translate(${vFromC * 100}%, ${vFromR * 100}%) scale(1.08)`;
       layer.appendChild(ghost);
 
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
-          ghost.style.transform = `translate(${vToC * 100}%, ${vToR * 100}%)`;
+          ghost.style.transform = `translate(${vToC * 100}%, ${vToR * 100}%) scale(1)`;
         });
       });
 
@@ -339,7 +382,7 @@
         ghost.remove();
         const sq = el("board").querySelector(`[data-sq="${hideSqKey}"]`);
         if (sq && !sq.innerHTML) sq.innerHTML = SVG_PIECES[piece];
-      }, 360);
+      }, 540);
     }
 
     function renderBoard(room, hideTargetKey = null) {
@@ -371,6 +414,7 @@
     }
 
     async function onSquareClick(r, c) {
+      ensureAudio();
       const room = currentRoom;
       if (!room || room.status !== "playing") return;
       const color = myColor(room);
@@ -438,7 +482,7 @@
       selectedSq = null;
       legalTargets = [];
       renderBoard(room, `${r}-${c}`);
-      animatePieceSlide(pendingAnimMove.piece, [r1, c1], [r, c], color === "black", `${r}-${c}`);
+      animatePieceWalk(pendingAnimMove.piece, [r1, c1], [r, c], color === "black", `${r}-${c}`);
       playSfx(status === "finished" && winner === color ? "win" : opponentInCheck ? "check" : captured ? "capture" : "move");
 
       await update(ref(db, `rooms/${currentRoomId}`), {
@@ -455,9 +499,15 @@
 
     function renderRoom(room) {
       currentRoom = room;
-      if (!room) return leaveToLobby("سێرڤەر هاتە داخستن یان تۆ هاتییە دەرکرن.");
+      if (!room) return leaveToLobby("سێرڤەر هاتە داخستن یان ژێبرن.");
       const w = room.players?.white, b = room.players?.black;
       if (w?.id !== clientId && b?.id !== clientId) return leaveToLobby("تۆ ژ سێرڤەری هاتییە دەرکرن.");
+
+      // ئەگەر هۆست نەما و کەسەک ما، ژوور بهێتە ژێبرن
+      if (room.hostId !== clientId && !w && !b) {
+        remove(ref(db, `rooms/${currentRoomId}`)).catch(() => {});
+        return leaveToLobby("سێرڤەر هاتە ژێبرن.");
+      }
 
       el("lobbyView").classList.add("hidden");
       el("gameView").classList.remove("hidden");
@@ -499,7 +549,7 @@
         const piece = room.board?.[to[0]]?.[to[1]];
         hideKey = `${to[0]}-${to[1]}`;
         renderBoard(room, hideKey);
-        animatePieceSlide(piece, from, to, color === "black", hideKey);
+        animatePieceWalk(piece, from, to, color === "black", hideKey);
         const inChk = room.status === "playing" && isInCheck(room.board, room.turn === "white");
         if (room.status === "finished" && room.winner === color) playSfx("win");
         else if (inChk) playSfx("check");
@@ -518,6 +568,10 @@
 
     function leaveToLobby(msg = "") {
       if (roomUnsub) { roomUnsub(); roomUnsub = null; }
+      if (activeDisconnectCancel) {
+        activeDisconnectCancel.cancel().catch(() => {});
+        activeDisconnectCancel = null;
+      }
       currentRoomId = null; currentRoom = null; selectedSq = null; legalTargets = [];
       el("gameView").classList.add("hidden");
       el("lobbyView").classList.remove("hidden");
@@ -543,11 +597,13 @@
         score: { white: 0, black: 0 }, board: INITIAL_BOARD,
         players: { white: { id: clientId, name: playerName, ready: false } }
       });
+      await bindDisconnectCleanup(roomId, "host");
       playSfx("select");
       subscribeRoom(roomId);
     };
 
     el("readyBtn").onclick = async () => {
+      ensureAudio();
       if (!currentRoom) return;
       const color = myColor(currentRoom);
       if (!color) return;
@@ -577,20 +633,25 @@
 
     el("leaveBtn").onclick = async () => {
       if (!currentRoom) return leaveToLobby();
+      const roomId = currentRoomId;
       const color = myColor(currentRoom);
-      if (currentRoom.hostId === clientId) await remove(ref(db, `rooms/${currentRoomId}`));
-      else if (color) {
-        await remove(ref(db, `rooms/${currentRoomId}/players/${color}`));
-        await update(ref(db, `rooms/${currentRoomId}`), { status: "lobby" });
+      const isHost = currentRoom.hostId === clientId;
+      const otherExists = isHost ? !!currentRoom.players?.black : !!currentRoom.players?.white;
+
+      if (isHost || !otherExists) {
+        await remove(ref(db, `rooms/${roomId}`));
+      } else if (color) {
+        await remove(ref(db, `rooms/${roomId}/players/${color}`));
+        await update(ref(db, `rooms/${roomId}`), { status: "lobby" });
       }
-      leaveToLobby();
+      leaveToLobby("تۆ ژ سێرڤەری دەرکەڤتی.");
     };
 
     onValue(ref(db, "rooms"), (snap) => {
       const data = snap.val() || {};
       const list = el("roomsList");
       list.innerHTML = "";
-      const entries = Object.entries(data);
+      const entries = Object.entries(data).filter(([, r]) => r && (r.players?.white || r.players?.black));
       if (!entries.length) {
         list.innerHTML = '<div class="muted">چ سێرڤەر نینن. ئێکێ ل سەری چێکە.</div>';
         return;
@@ -616,6 +677,7 @@
           if (!slot) return alert("سێرڤەر یێ تژییە");
           const playerName = (el("playerName").value || "مێڤان").trim();
           await set(ref(db, `rooms/${id}/players/${slot}`), { id: clientId, name: playerName, ready: false });
+          await bindDisconnectCleanup(id, slot);
           playSfx("select");
           subscribeRoom(id);
         };
@@ -623,6 +685,8 @@
         list.appendChild(div);
       }
     });
+
+    syncSoundButtons();
   </script>
 </body>
 </html>
