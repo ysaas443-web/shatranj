@@ -148,7 +148,6 @@
       screen.orientation.lock("portrait").catch(() => {});
     }
 
-    // Web Audio Sound Engine
     let soundEnabled = true;
     let audioCtx = null;
     function ensureAudio() {
@@ -196,6 +195,8 @@
       } else if (kind === "error") playTone(180, 0.14, "sawtooth", 0.14);
     }
 
+    const el = (id) => document.getElementById(id);
+
     function syncSoundButtons() {
       const label = soundEnabled ? "🔊 دەنگ" : "🔇 بێدەنگ";
       el("soundBtn").textContent = label;
@@ -204,10 +205,7 @@
     function toggleSound() {
       soundEnabled = !soundEnabled;
       syncSoundButtons();
-      if (soundEnabled) {
-        ensureAudio();
-        playSfx("select");
-      }
+      if (soundEnabled) { ensureAudio(); playSfx("select"); }
     }
     el("soundBtn").onclick = toggleSound;
     el("lobbySoundBtn").onclick = toggleSound;
@@ -246,9 +244,7 @@
     let lastAnimSeq = 0;
     let pendingAnimMove = null;
     let lastRenderedStatus = null;
-    let activeDisconnectCancel = null;
-
-    const el = (id) => document.getElementById(id);
+    let activeDisconnect = null;
 
     async function hashPass(str) {
       if (!str) return "";
@@ -340,20 +336,19 @@
     }
 
     async function bindDisconnectCleanup(roomId, role) {
-      if (activeDisconnectCancel) {
-        try { await activeDisconnectCancel.cancel(); } catch (_) {}
-        activeDisconnectCancel = null;
+      if (activeDisconnect) {
+        try { await activeDisconnect.cancel(); } catch (_) {}
+        activeDisconnect = null;
       }
       if (!roomId) return;
-      if (role === "host") {
-        const d = onDisconnect(ref(db, `rooms/${roomId}`));
+      try {
+        const targetRef = role === "host"
+          ? ref(db, `rooms/${roomId}`)
+          : ref(db, `rooms/${roomId}/players/${role}`);
+        const d = onDisconnect(targetRef);
         await d.remove();
-        activeDisconnectCancel = d;
-      } else if (role === "white" || role === "black") {
-        const d = onDisconnect(ref(db, `rooms/${roomId}/players/${role}`));
-        await d.remove();
-        activeDisconnectCancel = d;
-      }
+        activeDisconnect = d;
+      } catch (_) {}
     }
 
     function animatePieceWalk(piece, from, to, flip, hideSqKey) {
@@ -503,7 +498,6 @@
       const w = room.players?.white, b = room.players?.black;
       if (w?.id !== clientId && b?.id !== clientId) return leaveToLobby("تۆ ژ سێرڤەری هاتییە دەرکرن.");
 
-      // ئەگەر هۆست نەما و کەسەک ما، ژوور بهێتە ژێبرن
       if (room.hostId !== clientId && !w && !b) {
         remove(ref(db, `rooms/${currentRoomId}`)).catch(() => {});
         return leaveToLobby("سێرڤەر هاتە ژێبرن.");
@@ -568,9 +562,9 @@
 
     function leaveToLobby(msg = "") {
       if (roomUnsub) { roomUnsub(); roomUnsub = null; }
-      if (activeDisconnectCancel) {
-        activeDisconnectCancel.cancel().catch(() => {});
-        activeDisconnectCancel = null;
+      if (activeDisconnect) {
+        activeDisconnect.cancel().catch(() => {});
+        activeDisconnect = null;
       }
       currentRoomId = null; currentRoom = null; selectedSq = null; legalTargets = [];
       el("gameView").classList.add("hidden");
@@ -591,15 +585,22 @@
       const passHash = await hashPass(el("roomPass").value);
       const roomId = "room_" + Date.now().toString(36);
 
-      await set(ref(db, `rooms/${roomId}`), {
-        name, hostId: clientId, passHash, status: "lobby", turn: "white",
-        winner: null, lastMove: null, animSeq: 0, lastCaptured: false,
-        score: { white: 0, black: 0 }, board: INITIAL_BOARD,
-        players: { white: { id: clientId, name: playerName, ready: false } }
-      });
-      await bindDisconnectCleanup(roomId, "host");
-      playSfx("select");
-      subscribeRoom(roomId);
+      try {
+        await set(ref(db, `rooms/${roomId}`), {
+          name, hostId: clientId, passHash, status: "lobby", turn: "white",
+          winner: null, lastMove: null, animSeq: 0, lastCaptured: false,
+          score: { white: 0, black: 0 }, board: INITIAL_BOARD,
+          players: { white: { id: clientId, name: playerName, ready: false } }
+        });
+        bindDisconnectCleanup(roomId, "host").catch(() => {});
+        el("lobbyMsg").textContent = "";
+        playSfx("select");
+        subscribeRoom(roomId);
+      } catch (err) {
+        console.error(err);
+        el("lobbyMsg").textContent = "هەڵە د چێکرنا سێرڤەری دا: " + (err?.message || err);
+        playSfx("error");
+      }
     };
 
     el("readyBtn").onclick = async () => {
