@@ -59,7 +59,6 @@
     .game-art {
       width: 100%; height: 84px; border-radius: 10px; display: flex;
       align-items: center; justify-content: center; font-size: 38px; font-weight: 900;
-      position: relative; overflow: hidden;
     }
     .game-art.chess-art { background: linear-gradient(135deg, #edd3ad 50%, #9b6b43 50%); color: #14100d; }
     .game-art.konkan-art { background: radial-gradient(circle, #1f7a4c, #0d3b22); color: #fef08a; }
@@ -163,7 +162,7 @@
       <div class="row" style="justify-content:space-between;">
         <div>
           <h1 style="margin:0;">شەترەنج و کونکان</h1>
-          <div class="muted">کلیک ل وێنەیێ کونکانێ بکە دا ڕوومێ کونکانێ دروست ببیت</div>
+          <div id="selectedModeHint" class="muted">یارییا هەلبژارتی: ♟️ شەترەنج</div>
         </div>
         <button id="lobbySoundBtn">🔊 دەنگ</button>
       </div>
@@ -173,22 +172,22 @@
         <div id="pickChessTile" class="game-tile active">
           <div class="game-art chess-art">♟️</div>
           <div class="game-tile-title">شەترەنج</div>
-          <div class="game-tile-sub">سێرڤەری چێکە یان بچۆ ژوور</div>
+          <div class="game-tile-sub">هەلبژێرە و ڕوومێ چێکە</div>
         </div>
         <div id="pickKonkanTile" class="game-tile">
           <div class="game-art konkan-art">🃏</div>
           <div class="game-tile-title">کونکان</div>
-          <div class="game-tile-sub">کلیک بکە و ڕوومێ دروست بکە</div>
+          <div class="game-tile-sub">هەلبژێرە و ڕوومێ چێکە</div>
         </div>
       </div>
 
       <div class="row" style="margin-top:10px;">
         <input id="playerName" placeholder="ناڤێ تە" maxlength="18" />
-        <input id="roomName" placeholder="ناڤێ سێرڤەری (ئارەزوومەندانە)" maxlength="20" />
+        <input id="roomName" placeholder="ناڤێ ڕوومی (ئارەزوومەندانە)" maxlength="20" />
       </div>
       <div class="row" style="margin-top:8px;">
         <input id="roomPass" type="password" placeholder="پاسۆرد (ئارەزوومەندانە)" maxlength="24" />
-        <button id="createRoomBtn" class="primary">سێرڤەری چێکە</button>
+        <button id="createRoomBtn" class="primary">ڕوومێ چێکە</button>
       </div>
       <div id="lobbyMsg" class="muted" style="margin-top:8px;"></div>
       <div id="roomsList" class="rooms"></div>
@@ -198,7 +197,7 @@
     <div id="gameView" class="card hidden">
       <div class="row" style="justify-content:space-between;">
         <div>
-          <h2 id="roomTitle" style="margin:0;">سێرڤەر</h2>
+          <h2 id="roomTitle" style="margin:0;">ڕووم</h2>
           <div id="statusText" class="muted">چاوەڕێی یاریزانان...</div>
         </div>
         <div class="row">
@@ -656,6 +655,11 @@
       };
     }
 
+    function asList(val) {
+      if (!val) return [];
+      return Array.isArray(val) ? val.filter(Boolean) : Object.values(val).filter(Boolean);
+    }
+
     function isValidMeld(cards) {
       if (!cards || cards.length < 3) return false;
       const jokers = cards.filter(c => c.r === 0);
@@ -704,22 +708,22 @@
       if (!k) return;
       const color = myColor(room) || "white";
       const opp = color === "white" ? "black" : "white";
-      const myHand = k.hands?.[color] || [];
-      const oppHand = k.hands?.[opp] || [];
-      const myMelds = k.melds?.[color] || [];
-      const oppMelds = k.melds?.[opp] || [];
+      const myHand = asList(k.hands?.[color]);
+      const oppHand = asList(k.hands?.[opp]);
+      const myMelds = asList(k.melds?.[color]).map(asList);
+      const oppMelds = asList(k.melds?.[opp]).map(asList);
       const isMyTurn = room.status === "playing" && room.turn === color;
 
       el("kOppCount").textContent = `کارتێن بەرامبەر: ${oppHand.length}`;
       el("kTurnInfo").textContent = room.status === "playing"
         ? (isMyTurn ? `دۆرا تەیە (${k.phase === "draw" ? "کارت بکێشە" : "هاڤێتن / دانان"})` : "دۆرا بەرامبەری")
-        : "یاری ب دویماهی هات";
+        : "چاوەڕێی Ready یان دویماهی";
 
-      const deck = k.deck || [];
+      const deck = asList(k.deck);
       el("kDeckCount").textContent = deck.length;
 
       const discEl = el("kDiscardPile");
-      const discList = k.discard || [];
+      const discList = asList(k.discard);
       if (discList.length > 0) {
         const top = discList[discList.length - 1];
         discEl.className = "k-card" + (top.r === 0 ? " joker" : (isRedSuit(top.s) ? " red" : ""));
@@ -769,21 +773,27 @@
 
     async function drawKonkanFrom(source) {
       ensureAudio();
-      const room = currentRoom; if (!room || room.gameType !== "konkan") return;
+      const room = currentRoom; if (!room || room.gameType !== "konkan" || room.status !== "playing") return;
       const color = myColor(room); if (!color || room.turn !== color || room.konkan.phase !== "draw") return;
-      const deck = [...(room.konkan.deck || [])];
-      const discard = [...(room.konkan.discard || [])];
-      const hand = [...(room.konkan.hands?.[color] || [])];
+      const deck = [...asList(room.konkan.deck)];
+      const discard = [...asList(room.konkan.discard)];
+      const hand = [...asList(room.konkan.hands?.[color])];
       const card = source === "discard" ? discard.pop() : deck.pop();
       if (!card) return;
       hand.push(card);
       selectedCardIndices.clear();
       playSfx("move");
       await set(ref(db, `rooms/${currentRoomId}/konkan`), {
-        ...room.konkan,
         deck,
         discard,
-        hands: { ...(room.konkan.hands || {}), [color]: hand },
+        hands: {
+          white: color === "white" ? hand : asList(room.konkan.hands?.white),
+          black: color === "black" ? hand : asList(room.konkan.hands?.black)
+        },
+        melds: {
+          white: asList(room.konkan.melds?.white).map(asList),
+          black: asList(room.konkan.melds?.black).map(asList)
+        },
         phase: "discard"
       });
     }
@@ -795,11 +805,11 @@
 
     el("kMeldBtn").onclick = async () => {
       ensureAudio();
-      const room = currentRoom; if (!room || room.gameType !== "konkan") return;
+      const room = currentRoom; if (!room || room.gameType !== "konkan" || room.status !== "playing") return;
       const color = myColor(room); if (!color || room.turn !== color || room.konkan.phase !== "discard") return;
-      const hand = [...(room.konkan.hands?.[color] || [])];
+      const hand = [...asList(room.konkan.hands?.[color])];
       const idxs = [...selectedCardIndices].sort((a, b) => b - a);
-      const chosen = idxs.map(i => hand[i]);
+      const chosen = idxs.map(i => hand[i]).filter(Boolean);
       if (!isValidMeld(chosen)) {
         el("kMsg").textContent = "ئەڤ کارتە سێتەکا دروست نینن (دڤێت هەمان ژمارە یان ب دویڤ ئێک بن)";
         playSfx("error");
@@ -807,14 +817,22 @@
       }
       el("kMsg").textContent = "";
       idxs.forEach(i => hand.splice(i, 1));
-      const melds = [...(room.konkan.melds?.[color] || []), chosen];
+      const melds = [...asList(room.konkan.melds?.[color]).map(asList), chosen];
       selectedCardIndices.clear();
       playSfx("capture");
 
       const nextKonkan = {
-        ...room.konkan,
-        hands: { ...(room.konkan.hands || {}), [color]: hand },
-        melds: { ...(room.konkan.melds || {}), [color]: melds }
+        deck: asList(room.konkan.deck),
+        discard: asList(room.konkan.discard),
+        hands: {
+          white: color === "white" ? hand : asList(room.konkan.hands?.white),
+          black: color === "black" ? hand : asList(room.konkan.hands?.black)
+        },
+        melds: {
+          white: color === "white" ? melds : asList(room.konkan.melds?.white).map(asList),
+          black: color === "black" ? melds : asList(room.konkan.melds?.black).map(asList)
+        },
+        phase: room.konkan.phase
       };
 
       if (hand.length === 0) {
@@ -831,22 +849,30 @@
 
     el("kDiscardBtn").onclick = async () => {
       ensureAudio();
-      const room = currentRoom; if (!room || room.gameType !== "konkan") return;
+      const room = currentRoom; if (!room || room.gameType !== "konkan" || room.status !== "playing") return;
       const color = myColor(room); if (!color || room.turn !== color || room.konkan.phase !== "discard") return;
       if (selectedCardIndices.size !== 1) return;
       const idx = [...selectedCardIndices][0];
-      const hand = [...(room.konkan.hands?.[color] || [])];
+      const hand = [...asList(room.konkan.hands?.[color])];
       const [card] = hand.splice(idx, 1);
-      const discard = [...(room.konkan.discard || []), card];
+      if (!card) return;
+      const discard = [...asList(room.konkan.discard), card];
       const nextTurn = color === "white" ? "black" : "white";
       selectedCardIndices.clear();
       el("kMsg").textContent = "";
       playSfx("move");
 
       const nextKonkan = {
-        ...room.konkan,
+        deck: asList(room.konkan.deck),
         discard,
-        hands: { ...(room.konkan.hands || {}), [color]: hand },
+        hands: {
+          white: color === "white" ? hand : asList(room.konkan.hands?.white),
+          black: color === "black" ? hand : asList(room.konkan.hands?.black)
+        },
+        melds: {
+          white: asList(room.konkan.melds?.white).map(asList),
+          black: asList(room.konkan.melds?.black).map(asList)
+        },
         phase: "draw"
       };
 
@@ -868,7 +894,7 @@
       ensureAudio();
       const room = currentRoom; if (!room || room.gameType !== "konkan") return;
       const color = myColor(room); if (!color) return;
-      const hand = [...(room.konkan.hands?.[color] || [])];
+      const hand = [...asList(room.konkan.hands?.[color])];
       hand.sort((a, b) => a.r - b.r || a.s.localeCompare(b.s));
       selectedCardIndices.clear();
       playSfx("select");
@@ -918,8 +944,27 @@
     el("chatInput").onkeydown = (e) => { if (e.key === "Enter") sendChatMessage(); };
 
     /* ================= ROOM CREATION & LOBBY ================= */
-    async function createRoomWithType(gameType, autoStartPlaying = false) {
+    function setGamePicker(type) {
+      selectedGameType = type;
+      el("pickChessTile").classList.toggle("active", type === "chess");
+      el("pickKonkanTile").classList.toggle("active", type === "konkan");
+      el("selectedModeHint").textContent = type === "konkan"
+        ? "یارییا هەلبژارتی: 🃏 کونکان"
+        : "یارییا هەلبژارتی: ♟️ شەترەنج";
+    }
+
+    el("pickChessTile").onclick = () => {
+      setGamePicker("chess");
+      playSfx("select");
+    };
+    el("pickKonkanTile").onclick = () => {
+      setGamePicker("konkan");
+      playSfx("select");
+    };
+
+    el("createRoomBtn").onclick = async () => {
       ensureAudio();
+      const gameType = selectedGameType;
       const defaultName = gameType === "konkan" ? "ڕوومێ کونکانێ" : "ڕوومێ شەترەنجێ";
       const name = (el("roomName").value || defaultName).trim();
       const playerName = (el("playerName").value || "خاوەن").trim();
@@ -927,11 +972,10 @@
       const roomId = "room_" + Date.now().toString(36);
 
       const roomData = {
-        name, gameType, hostId: clientId, passHash,
-        status: autoStartPlaying ? "playing" : "lobby",
+        name, gameType, hostId: clientId, passHash, status: "lobby",
         turn: "white", winner: null, lastMove: null, animSeq: 0, lastCaptured: false,
         score: { white: 0, black: 0 },
-        players: { white: { id: clientId, name: playerName, ready: autoStartPlaying } }
+        players: { white: { id: clientId, name: playerName, ready: false } }
       };
       if (gameType === "konkan") roomData.konkan = initKonkanState();
       else roomData.board = INITIAL_BOARD;
@@ -944,32 +988,16 @@
         subscribeRoom(roomId);
       } catch (err) {
         console.error(err);
-        el("lobbyMsg").textContent = "هەڵە د چێکرنا سێرڤەری دا: " + (err?.message || err);
+        el("lobbyMsg").textContent = "هەڵە د چێکرنا ڕوومی دا: " + (err?.message || err);
         playSfx("error");
       }
-    }
-
-    function setGamePicker(type) {
-      selectedGameType = type;
-      el("pickChessTile").classList.toggle("active", type === "chess");
-      el("pickKonkanTile").classList.toggle("active", type === "konkan");
-    }
-
-    el("pickChessTile").onclick = () => {
-      setGamePicker("chess");
-      playSfx("select");
     };
-    el("pickKonkanTile").onclick = async () => {
-      setGamePicker("konkan");
-      await createRoomWithType("konkan", false);
-    };
-    el("createRoomBtn").onclick = () => createRoomWithType(selectedGameType, false);
 
     function renderRoom(room) {
       currentRoom = room;
-      if (!room) return leaveToLobby("سێرڤەر هاتە داخستن یان ژێبرن.");
+      if (!room) return leaveToLobby("ڕووم هاتە داخستن یان ژێبرن.");
       const w = room.players?.white, b = room.players?.black;
-      if (w?.id !== clientId && b?.id !== clientId) return leaveToLobby("تۆ ژ سێرڤەری هاتییە دەرکرن.");
+      if (w?.id !== clientId && b?.id !== clientId) return leaveToLobby("تۆ ژ ڕوومی هاتییە دەرکرن.");
 
       el("lobbyView").classList.add("hidden");
       el("gameView").classList.remove("hidden");
@@ -977,7 +1005,7 @@
 
       const gameType = room.gameType || "chess";
       const gLabel = gameType === "konkan" ? "🃏 کونکان" : "♟️ شەترەنج";
-      el("roomTitle").textContent = `${room.name || "سێرڤەر"} • ${gLabel}`;
+      el("roomTitle").textContent = `${room.name || "ڕووم"} • ${gLabel}`;
 
       const score = room.score || { white: 0, black: 0 };
       const label1 = gameType === "konkan" ? "یاریزانێ ١" : "سپی";
@@ -1113,7 +1141,7 @@
         await remove(ref(db, `rooms/${roomId}/players/${color}`));
         await update(ref(db, `rooms/${roomId}`), { status: "lobby" });
       }
-      leaveToLobby("تۆ ژ سێرڤەری دەرکەڤتی.");
+      leaveToLobby("تۆ ژ ڕوومی دەرکەڤتی.");
     };
 
     onValue(ref(db, "rooms"), (snap) => {
@@ -1122,7 +1150,7 @@
       list.innerHTML = "";
       const entries = Object.entries(data).filter(([, r]) => r && (r.players?.white || r.players?.black));
       if (!entries.length) {
-        list.innerHTML = '<div class="muted">چ سێرڤەر نینن. ل سەری ئێکێ چێکە.</div>';
+        list.innerHTML = '<div class="muted">چ ڕووم نینن. ل سەری ئێکێ چێکە.</div>';
         return;
       }
       for (const [id, room] of entries) {
@@ -1138,13 +1166,13 @@
         btn.onclick = async () => {
           ensureAudio();
           if (room.passHash) {
-            const entered = prompt("پاسۆردێ سێرڤەری:");
+            const entered = prompt("پاسۆردێ ڕوومی:");
             if ((await hashPass(entered || "")) !== room.passHash) { alert("پاسۆرد شاشە"); return; }
           }
           const fresh = (await get(child(ref(db), `rooms/${id}`))).val();
           if (!fresh) return;
           const slot = !fresh.players?.white ? "white" : (!fresh.players?.black ? "black" : null);
-          if (!slot) return alert("سێرڤەر یێ تژییە");
+          if (!slot) return alert("ڕووم یێ تژییە");
           const playerName = (el("playerName").value || "مێڤان").trim();
           await set(ref(db, `rooms/${id}/players/${slot}`), { id: clientId, name: playerName, ready: false });
           await bindDisconnectCleanup(id, slot);
