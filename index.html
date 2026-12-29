@@ -15,6 +15,12 @@
       --ok: #2e8b57;
       --danger: #b91c1c;
       --info: #2563eb;
+      --light-sq: #edd3ad;
+      --dark-sq: #9b6b43;
+      --sel: rgba(59, 130, 246, 0.55);
+      --last: rgba(250, 204, 21, 0.42);
+      --hint: rgba(34, 197, 94, 0.65);
+      --cap-hint: rgba(239, 68, 68, 0.72);
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
@@ -42,7 +48,6 @@
     .muted { color: var(--muted); font-size: 12px; }
     .hidden { display: none !important; }
 
-    /* 2 Visual Game Cards */
     .game-picker { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
     .game-tile {
       border: 2px solid rgba(255,255,255,0.14); border-radius: 14px; padding: 12px;
@@ -65,9 +70,8 @@
     .pbox { background: var(--card); padding: 8px 10px; border-radius: 10px; font-size: 13px; }
     .banner { padding: 10px 12px; border-radius: 10px; background: rgba(201,138,58,0.18); border: 1px solid rgba(201,138,58,0.45); font-size: 13px; }
 
-    /* 3D Stage */
     .stage-3d {
-      position: relative; width: 100%; height: 360px; margin-top: 10px;
+      position: relative; width: 100%; height: 350px; margin-top: 10px;
       border-radius: 14px; overflow: hidden; border: 2px solid #5c3d24;
       background: #0b0908;
     }
@@ -83,14 +87,27 @@
       padding: 4px 10px; font-size: 11px; color: var(--text);
     }
 
-    /* Konkan Controls & Hand */
+    /* 2D Fallback Chess */
+    .board-2d {
+      width: 100%; aspect-ratio: 1 / 1; margin-top: 10px; border-radius: 12px;
+      overflow: hidden; border: 2px solid #5c3d24; display: grid;
+      grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr);
+    }
+    .sq { position: relative; display: flex; align-items: center; justify-content: center; font-size: 28px; user-select: none; cursor: pointer; }
+    .sq.light { background: var(--light-sq); color: #14100d; }
+    .sq.dark { background: var(--dark-sq); color: #14100d; }
+    .sq.last::after { content: ""; position: absolute; inset: 0; background: var(--last); pointer-events: none; }
+    .sq.sel::before { content: ""; position: absolute; inset: 0; background: var(--sel); pointer-events: none; }
+    .sq.hint::after { content: ""; position: absolute; width: 30%; height: 30%; border-radius: 50%; background: var(--hint); pointer-events: none; }
+    .sq.cap-hint::after { content: ""; position: absolute; inset: 8%; border-radius: 16%; border: 3px solid var(--cap-hint); pointer-events: none; }
+
     .konkan-ui {
       background: radial-gradient(circle at center, #1b5e3a 0%, #0e3b23 100%);
       border: 2px solid #5c3d24; border-radius: 14px; padding: 10px;
       margin-top: 8px; display: flex; flex-direction: column; gap: 8px;
     }
     .k-top { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: #d8f3dc; }
-    .k-melds-area { background: rgba(0,0,0,0.25); border-radius: 10px; padding: 6px; min-height: 58px; }
+    .k-melds-area { background: rgba(0,0,0,0.25); border-radius: 10px; padding: 6px; min-height: 56px; }
     .k-meld-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .k-meld-group { display: flex; background: rgba(255,255,255,0.08); padding: 3px; border-radius: 8px; border: 1px dashed rgba(255,255,255,0.25); }
     .k-card {
@@ -107,11 +124,10 @@
     .k-card.small .mid { font-size: 13px; }
     .k-meld-group .k-card.small { margin-left: -10px; }
     .k-meld-group .k-card.small:first-child { margin-left: 0; }
-    .k-hand { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; padding: 6px; background: rgba(0,0,0,0.25); border-radius: 10px; min-height: 78px; }
+    .k-hand { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; padding: 6px; background: rgba(0,0,0,0.25); border-radius: 10px; min-height: 76px; }
     .k-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
     .k-actions button { padding: 7px 10px; font-size: 12px; }
 
-    /* Chat Box */
     .chat-card { margin-top: 4px; }
     .chat-msgs {
       height: 145px; overflow-y: auto; background: var(--card); border-radius: 10px;
@@ -126,7 +142,6 @@
 </head>
 <body>
   <div class="wrap">
-    <!-- LOBBY -->
     <div id="lobbyView" class="card">
       <div class="row" style="justify-content:space-between;">
         <div>
@@ -157,11 +172,10 @@
         <input id="roomPass" type="password" placeholder="پاسۆرد (ئارەزوومەندانە)" maxlength="24" />
         <button id="createRoomBtn" class="primary">ڕوومێ چێکە</button>
       </div>
-      <div id="lobbyMsg" class="muted" style="margin-top:8px;"></div>
+      <div id="lobbyMsg" class="muted" style="margin-top:8px; color:#fca5a5;"></div>
       <div id="roomsList" class="rooms"></div>
     </div>
 
-    <!-- GAME ROOM -->
     <div id="gameView" class="card hidden">
       <div class="row" style="justify-content:space-between;">
         <div>
@@ -190,8 +204,7 @@
 
       <div id="resultBanner" class="banner hidden" style="margin-top:10px;"></div>
 
-      <!-- 3D VIEWPORT -->
-      <div class="stage-3d">
+      <div id="stage3dBox" class="stage-3d">
         <div class="hud-3d">
           <div id="hud3dInfo" class="hud-pill">3D View</div>
           <button id="camResetBtn" class="hud-pill">📷 گۆڕینا کامێرایێ</button>
@@ -199,7 +212,8 @@
         <canvas id="canvas3d"></canvas>
       </div>
 
-      <!-- KONKAN CONTROLS -->
+      <div id="board2d" class="board-2d hidden"></div>
+
       <div id="konkanUI" class="konkan-ui hidden">
         <div class="k-top">
           <span id="kOppCount">کارتێن بەرامبەر: 0</span>
@@ -229,7 +243,6 @@
       </div>
     </div>
 
-    <!-- LIVE CHAT -->
     <div id="chatView" class="card chat-card hidden">
       <h3 style="font-size:14px; margin-bottom:6px;">💬 چاتی ڕاستەوخۆ</h3>
       <div id="chatMsgs" class="chat-msgs"></div>
@@ -243,7 +256,6 @@
   <audio id="remoteAudio" autoplay playsinline></audio>
 
   <script type="module">
-    import * as THREE from "https://esm.sh/three@0.169.0";
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
     import {
       getDatabase, ref, set, update, remove, push, onValue, get, child, onDisconnect
@@ -281,8 +293,7 @@
       const now = ctx.currentTime + delay;
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, now);
+      osc.type = type; osc.frequency.setValueAtTime(freq, now);
       gain.gain.setValueAtTime(0.0001, now);
       gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.015);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
@@ -329,6 +340,7 @@
       ["P","P","P","P","P","P","P","P"],
       ["R","N","B","Q","K","B","N","R"]
     ];
+    const GLYPHS = { K:"♔", Q:"♕", R:"♖", B:"♗", N:"♘", P:"♙", k:"♚", q:"♛", r:"♜", b:"♝", n:"♞", p:"♟" };
     let selectedSq = null;
     let legalTargets = [];
 
@@ -336,59 +348,38 @@
     let selectedCardIndices = new Set();
 
     // Voice Chat (WebRTC)
-    let pc = null;
-    let localStream = null;
-    let voiceActive = false;
-    let processedSignalIds = new Set();
+    let pc = null, localStream = null, voiceActive = false, processedSignalIds = new Set();
     const RTC_CFG = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
-
-    async function setVoiceStatus(txt) { el("voiceStatus").textContent = "ڤۆیس: " + txt; }
+    const setVoiceStatus = (t) => { el("voiceStatus").textContent = "ڤۆیس: " + t; };
 
     async function startVoiceChat() {
       if (!currentRoomId) return;
       try {
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-          return setVoiceStatus("براوزەر پشتگیرییا مایکرۆفۆنی ناکەت (HTTPS پێویستە)");
-        }
+        if (!navigator.mediaDevices?.getUserMedia) return setVoiceStatus("HTTPS پێویستە بۆ مایکرۆفۆنی");
         localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
         pc = new RTCPeerConnection(RTC_CFG);
         localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
-
         pc.ontrack = (ev) => {
-          const audio = el("remoteAudio");
-          if (ev.streams && ev.streams[0]) {
-            audio.srcObject = ev.streams[0];
-            audio.play().catch(() => {});
-          }
+          const a = el("remoteAudio");
+          if (ev.streams?.[0]) { a.srcObject = ev.streams[0]; a.play().catch(() => {}); }
           setVoiceStatus("پەیوەندییا دەنگی چالاکە 🟢");
         };
-
         pc.onicecandidate = async (ev) => {
           if (ev.candidate && currentRoomId) {
-            await push(ref(db, `rooms/${currentRoomId}/rtc`), {
-              from: clientId, type: "candidate", candidate: ev.candidate.toJSON()
-            });
+            await push(ref(db, `rooms/${currentRoomId}/rtc`), { from: clientId, type: "candidate", candidate: ev.candidate.toJSON() });
           }
         };
-
-        const color = myColor(currentRoom);
-        if (color === "white") {
+        if (myColor(currentRoom) === "white") {
           const offer = await pc.createOffer();
           await pc.setLocalDescription(offer);
-          await push(ref(db, `rooms/${currentRoomId}/rtc`), {
-            from: clientId, type: "offer", sdp: offer.sdp
-          });
+          await push(ref(db, `rooms/${currentRoomId}/rtc`), { from: clientId, type: "offer", sdp: offer.sdp });
         }
-
         voiceActive = true;
         el("voiceBtn").textContent = "🔇 بڕینە";
         el("voiceBtn").className = "danger";
         setVoiceStatus("چاوەڕێی بەرامبەری...");
-      } catch (e) {
-        setVoiceStatus("هەڵە د ڤەکرنا مایکرۆفۆنی دا");
-      }
+      } catch (_) { setVoiceStatus("هەڵە د ڤەکرنا مایکرۆفۆنی دا"); }
     }
-
     function stopVoiceChat() {
       voiceActive = false;
       if (pc) { pc.close(); pc = null; }
@@ -397,11 +388,7 @@
       el("voiceBtn").className = "info";
       setVoiceStatus("ڕاگرتی");
     }
-
-    el("voiceBtn").onclick = () => {
-      if (voiceActive) stopVoiceChat();
-      else startVoiceChat();
-    };
+    el("voiceBtn").onclick = () => voiceActive ? stopVoiceChat() : startVoiceChat();
 
     function subscribeRtc(roomId) {
       if (rtcUnsub) rtcUnsub();
@@ -414,11 +401,9 @@
           processedSignalIds.add(key);
           if (msg.type === "offer") {
             await pc.setRemoteDescription(new RTCSessionDescription({ type: "offer", sdp: msg.sdp }));
-            const answer = await pc.createAnswer();
-            await pc.setLocalDescription(answer);
-            await push(ref(db, `rooms/${roomId}/rtc`), {
-              from: clientId, type: "answer", sdp: answer.sdp
-            });
+            const ans = await pc.createAnswer();
+            await pc.setLocalDescription(ans);
+            await push(ref(db, `rooms/${roomId}/rtc`), { from: clientId, type: "answer", sdp: ans.sdp });
           } else if (msg.type === "answer") {
             await pc.setRemoteDescription(new RTCSessionDescription({ type: "answer", sdp: msg.sdp }));
           } else if (msg.type === "candidate" && msg.candidate) {
@@ -428,234 +413,149 @@
       });
     }
 
-    /* ================= THREE.JS 3D ENGINE ================= */
-    const canvas3d = el("canvas3d");
-    const renderer = new THREE.WebGLRenderer({ canvas: canvas3d, antialias: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.shadowMap.enabled = true;
+    // Optional Three.js with safe fallback to 2D
+    let THREE = null, renderer = null, scene = null, camera = null, raycaster = null;
+    let boardGroup = null, piecesGroup = null, highlightsGroup = null, konkanGroup = null;
+    let use3D = false, camAngle = 0;
 
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x120e0b);
+    async function initThreeSafe() {
+      try {
+        const mod = await import("https://esm.sh/three@0.169.0");
+        THREE = mod;
+        const canvas = el("canvas3d");
+        renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x120e0b);
+        camera = new THREE.PerspectiveCamera(44, 1, 0.1, 100);
+        updateCamera3D();
+        scene.add(new THREE.HemisphereLight(0xfff5e4, 0x2b1d12, 1.1));
+        const dir = new THREE.DirectionalLight(0xffe8c2, 1.6);
+        dir.position.set(7, 13, 8);
+        scene.add(dir);
+        boardGroup = new THREE.Group(); piecesGroup = new THREE.Group(); highlightsGroup = new THREE.Group(); konkanGroup = new THREE.Group();
+        scene.add(boardGroup, piecesGroup, highlightsGroup, konkanGroup);
+        raycaster = new THREE.Raycaster();
+        canvas.addEventListener("pointerdown", onCanvas3DPointerDown);
+        use3D = true;
+        const loop = () => { requestAnimationFrame(loop); renderer.render(scene, camera); };
+        loop();
+      } catch (_) {
+        use3D = false;
+        el("stage3dBox").classList.add("hidden");
+        el("board2d").classList.remove("hidden");
+      }
+    }
+    initThreeSafe();
 
-    const camera = new THREE.PerspectiveCamera(44, 1, 0.1, 100);
-    let camAngle = 0; // 0 = white side, PI = black side
-    let camHeight = 9.5;
-    let camDist = 10.2;
-
-    function updateCamera() {
-      const x = Math.sin(camAngle) * camDist;
-      const z = Math.cos(camAngle) * camDist;
-      camera.position.set(x, camHeight, z);
+    function updateCamera3D() {
+      if (!camera) return;
+      camera.position.set(Math.sin(camAngle) * 10.2, 9.5, Math.cos(camAngle) * 10.2);
       camera.lookAt(0, 0, 0);
     }
-    updateCamera();
-
-    const hemiLight = new THREE.HemisphereLight(0xfff5e4, 0x2b1d12, 1.1);
-    scene.add(hemiLight);
-    const dirLight = new THREE.DirectionalLight(0xffe8c2, 1.6);
-    dirLight.position.set(7, 13, 8);
-    dirLight.castShadow = true;
-    scene.add(dirLight);
-
-    const boardGroup = new THREE.Group();
-    const piecesGroup = new THREE.Group();
-    const highlightsGroup = new THREE.Group();
-    const konkanGroup = new THREE.Group();
-    scene.add(boardGroup, piecesGroup, highlightsGroup, konkanGroup);
-
-    function resize3d() {
-      const rect = canvas3d.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
-      camera.aspect = rect.width / rect.height;
+    function resize3D() {
+      if (!use3D || !renderer || !camera) return;
+      const canvas = el("canvas3d");
+      const r = canvas.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      camera.aspect = r.width / r.height;
       camera.updateProjectionMatrix();
-      renderer.setSize(rect.width, rect.height, false);
+      renderer.setSize(r.width, r.height, false);
     }
-    window.addEventListener("resize", resize3d);
+    window.addEventListener("resize", resize3D);
 
-    function createPieceMesh(code) {
+    function createPieceMesh3D(code) {
       const isW = code === code.toUpperCase();
-      const mat = new THREE.MeshStandardMaterial({
-        color: isW ? 0xf5ead6 : 0x23272e,
-        roughness: 0.35,
-        metalness: 0.15
-      });
-      const t = code.toLowerCase();
-      const g = new THREE.Group();
-
+      const mat = new THREE.MeshStandardMaterial({ color: isW ? 0xf5ead6 : 0x23272e, roughness: 0.35, metalness: 0.15 });
+      const t = code.toLowerCase(), g = new THREE.Group();
       const base = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.42, 0.16, 20), mat);
-      base.position.y = 0.08; base.castShadow = true; g.add(base);
-
-      if (t === "p") {
-        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.3, 0.42, 16), mat);
-        body.position.y = 0.34; body.castShadow = true; g.add(body);
-        const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 16), mat);
-        head.position.y = 0.65; head.castShadow = true; g.add(head);
-      } else if (t === "r") {
-        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.33, 0.68, 16), mat);
-        body.position.y = 0.48; body.castShadow = true; g.add(body);
-      } else if (t === "n") {
-        const body = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.62, 0.56), mat);
-        body.position.y = 0.46; body.castShadow = true; g.add(body);
-      } else if (t === "b") {
-        const body = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.92, 18), mat);
-        body.position.y = 0.58; body.castShadow = true; g.add(body);
-      } else if (t === "q") {
-        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.36, 0.96, 20), mat);
-        body.position.y = 0.62; body.castShadow = true; g.add(body);
-        const crown = new THREE.Mesh(new THREE.SphereGeometry(0.26, 16, 16), mat);
-        crown.position.y = 1.15; crown.castShadow = true; g.add(crown);
-      } else if (t === "k") {
-        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.38, 1.06, 20), mat);
-        body.position.y = 0.66; body.castShadow = true; g.add(body);
-        const crossV = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.36, 0.12), mat);
-        crossV.position.y = 1.32; g.add(crossV);
-        const crossH = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.12, 0.12), mat);
-        crossH.position.y = 1.34; g.add(crossH);
-      }
+      base.position.y = 0.08; g.add(base);
+      const body = new THREE.Mesh(
+        t === "p" ? new THREE.SphereGeometry(0.24, 16, 16) : new THREE.CylinderGeometry(0.24, 0.34, t === "k" ? 1.05 : 0.75, 18),
+        mat
+      );
+      body.position.y = t === "p" ? 0.42 : 0.52; g.add(body);
       return g;
     }
 
     function buildChess3D(room) {
-      konkanGroup.visible = false;
-      boardGroup.visible = true;
-      piecesGroup.visible = true;
-      highlightsGroup.visible = true;
-
+      if (!use3D) return renderBoard2D(room);
+      konkanGroup.visible = false; boardGroup.visible = true; piecesGroup.visible = true; highlightsGroup.visible = true;
       if (boardGroup.children.length === 0) {
-        const frame = new THREE.Mesh(
-          new THREE.BoxGeometry(8.6, 0.35, 8.6),
-          new THREE.MeshStandardMaterial({ color: 0x4a2e18, roughness: 0.7 })
-        );
-        frame.position.y = -0.22; frame.receiveShadow = true;
-        boardGroup.add(frame);
-
-        for (let r = 0; r < 8; r++) {
-          for (let c = 0; c < 8; c++) {
-            const isLight = (r + c) % 2 === 0;
-            const sq = new THREE.Mesh(
-              new THREE.BoxGeometry(1, 0.12, 1),
-              new THREE.MeshStandardMaterial({ color: isLight ? 0xedd3ad : 0x9b6b43, roughness: 0.6 })
-            );
-            sq.position.set(c - 3.5, 0, r - 3.5);
-            sq.receiveShadow = true;
-            sq.userData = { sqRow: r, sqCol: c };
-            boardGroup.add(sq);
-          }
+        for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+          const sq = new THREE.Mesh(new THREE.BoxGeometry(1, 0.12, 1), new THREE.MeshStandardMaterial({ color: (r + c) % 2 === 0 ? 0xedd3ad : 0x9b6b43 }));
+          sq.position.set(c - 3.5, 0, r - 3.5); sq.userData = { sqRow: r, sqCol: c }; boardGroup.add(sq);
         }
       }
-
-      piecesGroup.clear();
-      highlightsGroup.clear();
-
-      const board = room?.board || INITIAL_BOARD;
-      const last = room?.lastMove;
-
-      for (let r = 0; r < 8; r++) {
-        for (let c = 0; c < 8; c++) {
-          const x = c - 3.5, z = r - 3.5;
-          const isSel = selectedSq && selectedSq[0] === r && selectedSq[1] === c;
-          const isLegal = legalTargets.some(([tr, tc]) => tr === r && tc === c);
-          const isLast = last && ((last.from[0] === r && last.from[1] === c) || (last.to[0] === r && last.to[1] === c));
-
-          if (isSel || isLegal || isLast) {
-            const color = isSel ? 0x3b82f6 : (isLegal ? (board[r][c] ? 0xef4444 : 0x22c55e) : 0xfacc15);
-            const marker = new THREE.Mesh(
-              new THREE.BoxGeometry(0.84, 0.04, 0.84),
-              new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.55 })
-            );
-            marker.position.set(x, 0.08, z);
-            highlightsGroup.add(marker);
-          }
-
-          const code = board[r][c];
-          if (code) {
-            const piece = createPieceMesh(code);
-            piece.position.set(x, 0.06, z);
-            piecesGroup.add(piece);
-          }
+      piecesGroup.clear(); highlightsGroup.clear();
+      const board = room?.board || INITIAL_BOARD, last = room?.lastMove;
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+        const x = c - 3.5, z = r - 3.5;
+        const isSel = selectedSq && selectedSq[0] === r && selectedSq[1] === c;
+        const isLegal = legalTargets.some(([tr, tc]) => tr === r && tc === c);
+        const isLast = last && ((last.from[0] === r && last.from[1] === c) || (last.to[0] === r && last.to[1] === c));
+        if (isSel || isLegal || isLast) {
+          const color = isSel ? 0x3b82f6 : (isLegal ? (board[r][c] ? 0xef4444 : 0x22c55e) : 0xfacc15);
+          const m = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.04, 0.84), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.55 }));
+          m.position.set(x, 0.08, z); highlightsGroup.add(m);
         }
+        if (board[r][c]) { const p = createPieceMesh3D(board[r][c]); p.position.set(x, 0.06, z); piecesGroup.add(p); }
       }
     }
 
     function buildKonkan3D(room) {
-      boardGroup.visible = false;
-      piecesGroup.visible = false;
-      highlightsGroup.visible = false;
-      konkanGroup.visible = true;
-      konkanGroup.clear();
-
-      const table = new THREE.Mesh(
-        new THREE.CylinderGeometry(6.2, 6.4, 0.35, 36),
-        new THREE.MeshStandardMaterial({ color: 0x14532d, roughness: 0.8 })
-      );
-      table.position.y = -0.2; table.receiveShadow = true;
-      konkanGroup.add(table);
-
-      const k = room?.konkan;
-      if (!k) return;
-
+      if (!use3D) return;
+      boardGroup.visible = false; piecesGroup.visible = false; highlightsGroup.visible = false; konkanGroup.visible = true; konkanGroup.clear();
+      const table = new THREE.Mesh(new THREE.CylinderGeometry(6.2, 6.4, 0.35, 36), new THREE.MeshStandardMaterial({ color: 0x14532d }));
+      table.position.y = -0.2; konkanGroup.add(table);
+      const k = room?.konkan; if (!k) return;
       const deckLen = asList(k.deck).length;
-      const deckMesh = new THREE.Mesh(
-        new THREE.BoxGeometry(1.1, Math.max(0.08, Math.min(0.65, deckLen * 0.015)), 1.55),
-        new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.5 })
-      );
+      const deckMesh = new THREE.Mesh(new THREE.BoxGeometry(1.1, Math.max(0.08, Math.min(0.65, deckLen * 0.015)), 1.55), new THREE.MeshStandardMaterial({ color: 0x991b1b }));
       deckMesh.position.set(-1.3, 0.1, 0); konkanGroup.add(deckMesh);
-
-      const discLen = asList(k.discard).length;
-      if (discLen > 0) {
-        const discMesh = new THREE.Mesh(
-          new THREE.BoxGeometry(1.1, 0.08, 1.55),
-          new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 })
-        );
+      if (asList(k.discard).length > 0) {
+        const discMesh = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.08, 1.55), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
         discMesh.position.set(1.3, 0.06, 0); konkanGroup.add(discMesh);
       }
-
-      const color = myColor(room) || "white";
-      const myHand = asList(k.hands?.[color]);
-      const count = Math.min(myHand.length, 16);
-      for (let i = 0; i < count; i++) {
-        const offset = (i - (count - 1) / 2) * 0.58;
-        const sel = selectedCardIndices.has(i);
-        const cardMesh = new THREE.Mesh(
-          new THREE.BoxGeometry(0.75, 0.05, 1.15),
-          new THREE.MeshStandardMaterial({ color: sel ? 0x38bdf8 : 0xffffff, roughness: 0.35 })
-        );
-        cardMesh.position.set(offset, sel ? 0.55 : 0.25, 3.1);
-        cardMesh.rotation.x = -0.35;
-        konkanGroup.add(cardMesh);
+      const myHand = asList(k.hands?.[myColor(room) || "white"]);
+      const cnt = Math.min(myHand.length, 16);
+      for (let i = 0; i < cnt; i++) {
+        const cardMesh = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.05, 1.15), new THREE.MeshStandardMaterial({ color: selectedCardIndices.has(i) ? 0x38bdf8 : 0xffffff }));
+        cardMesh.position.set((i - (cnt - 1) / 2) * 0.58, selectedCardIndices.has(i) ? 0.55 : 0.25, 3.1);
+        cardMesh.rotation.x = -0.35; konkanGroup.add(cardMesh);
       }
     }
 
-    const raycaster = new THREE.Raycaster();
-    canvas3d.addEventListener("pointerdown", (ev) => {
+    function onCanvas3DPointerDown(ev) {
       if (!currentRoom || (currentRoom.gameType || "chess") !== "chess") return;
-      const rect = canvas3d.getBoundingClientRect();
-      const pointer = new THREE.Vector2(
-        ((ev.clientX - rect.left) / rect.width) * 2 - 1,
-        -((ev.clientY - rect.top) / rect.height) * 2 + 1
-      );
+      const rect = el("canvas3d").getBoundingClientRect();
+      const pointer = new THREE.Vector2(((ev.clientX - rect.left) / rect.width) * 2 - 1, -((ev.clientY - rect.top) / rect.height) * 2 + 1);
       raycaster.setFromCamera(pointer, camera);
-      const hits = raycaster.intersectObjects(boardGroup.children, false);
-      const hit = hits.find(h => h.object.userData && typeof h.object.userData.sqRow === "number");
+      const hit = raycaster.intersectObjects(boardGroup.children, false).find(h => typeof h.object.userData?.sqRow === "number");
       if (hit) onSquareClick(hit.object.userData.sqRow, hit.object.userData.sqCol);
-    });
-
-    el("camResetBtn").onclick = () => {
-      camAngle = camAngle === 0 ? Math.PI : 0;
-      updateCamera();
-      playSfx("select");
-    };
-
-    function renderLoop() {
-      requestAnimationFrame(renderLoop);
-      renderer.render(scene, camera);
     }
-    renderLoop();
 
-    /* ================= CHESS RULES ================= */
-    function isWhite(p) { return p && p === p.toUpperCase(); }
-    function isBlack(p) { return p && p === p.toLowerCase(); }
-    function sameSide(a, b) { return a && b && (isWhite(a) === isWhite(b)); }
+    function renderBoard2D(room) {
+      const wrap = el("board2d"); wrap.innerHTML = "";
+      const color = myColor(room), flip = color === "black", board = room?.board || INITIAL_BOARD, last = room?.lastMove;
+      for (let vi = 0; vi < 64; vi++) {
+        const vr = Math.floor(vi / 8), vc = vi % 8, r = flip ? 7 - vr : vr, c = flip ? 7 - vc : vc;
+        const sq = document.createElement("div");
+        sq.className = `sq ${(r + c) % 2 === 0 ? "light" : "dark"}`;
+        if (last && ((last.from[0] === r && last.from[1] === c) || (last.to[0] === r && last.to[1] === c))) sq.classList.add("last");
+        if (selectedSq && selectedSq[0] === r && selectedSq[1] === c) sq.classList.add("sel");
+        if (legalTargets.some(([tr, tc]) => tr === r && tc === c)) sq.classList.add(board[r][c] ? "cap-hint" : "hint");
+        sq.textContent = GLYPHS[board[r][c]] || "";
+        sq.onclick = () => onSquareClick(r, c);
+        wrap.appendChild(sq);
+      }
+    }
+
+    el("camResetBtn").onclick = () => { camAngle = camAngle === 0 ? Math.PI : 0; updateCamera3D(); playSfx("select"); };
+
+    // Chess Rules
+    const isWhite = (p) => p && p === p.toUpperCase();
+    const isBlack = (p) => p && p === p.toLowerCase();
+    const sameSide = (a, b) => a && b && (isWhite(a) === isWhite(b));
     function isPathClear(board, r1, c1, r2, c2) {
       const dr = Math.sign(r2 - r1), dc = Math.sign(c2 - c1);
       let r = r1 + dr, c = c1 + dc;
@@ -669,18 +569,14 @@
       const dr = r2 - r1, dc = c2 - c1, adr = Math.abs(dr), adc = Math.abs(dc), type = p.toLowerCase();
       if (type === "p") {
         const dir = isWhite(p) ? -1 : 1, startRow = isWhite(p) ? 6 : 1;
-        if (dc === 0 && !t) {
-          if (dr === dir) return true;
-          if (r1 === startRow && dr === dir * 2 && !board[r1 + dir][c1]) return true;
-        }
+        if (dc === 0 && !t && (dr === dir || (r1 === startRow && dr === dir * 2 && !board[r1 + dir][c1]))) return true;
         return adc === 1 && dr === dir && !!t;
       }
       if (type === "r") return (dr === 0 || dc === 0) && isPathClear(board, r1, c1, r2, c2);
       if (type === "b") return adr === adc && isPathClear(board, r1, c1, r2, c2);
       if (type === "q") return (dr === 0 || dc === 0 || adr === adc) && isPathClear(board, r1, c1, r2, c2);
       if (type === "n") return (adr === 2 && adc === 1) || (adr === 1 && adc === 2);
-      if (type === "k") return adr <= 1 && adc <= 1;
-      return false;
+      return type === "k" && adr <= 1 && adc <= 1;
     }
     function findKing(board, whiteTurn) {
       const target = whiteTurn ? "K" : "k";
@@ -688,22 +584,19 @@
       return null;
     }
     function isInCheck(board, whiteTurn) {
-      const king = findKing(board, whiteTurn);
-      if (!king) return true;
+      const k = findKing(board, whiteTurn); if (!k) return true;
       for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
         const p = board[r][c];
-        if (p && (whiteTurn ? isBlack(p) : isWhite(p)) && isPseudoLegal(board, r, c, king[0], king[1])) return true;
+        if (p && (whiteTurn ? isBlack(p) : isWhite(p)) && isPseudoLegal(board, r, c, k[0], k[1])) return true;
       }
       return false;
     }
     function getLegalMovesForSquare(board, r1, c1) {
-      const p = board[r1][c1];
-      if (!p) return [];
+      const p = board[r1][c1]; if (!p) return [];
       const whiteTurn = isWhite(p), moves = [];
       for (let r2 = 0; r2 < 8; r2++) for (let c2 = 0; c2 < 8; c2++) {
         if (!isPseudoLegal(board, r1, c1, r2, c2)) continue;
-        const copy = board.map(row => [...row]);
-        copy[r2][c2] = copy[r1][c1]; copy[r1][c1] = "";
+        const copy = board.map(row => [...row]); copy[r2][c2] = copy[r1][c1]; copy[r1][c1] = "";
         if (!isInCheck(copy, whiteTurn)) moves.push([r2, c2]);
       }
       return moves;
@@ -711,101 +604,69 @@
     function hasAnyLegalMove(board, whiteTurn) {
       for (let r1 = 0; r1 < 8; r1++) for (let c1 = 0; c1 < 8; c1++) {
         const p = board[r1][c1];
-        if (!p || (whiteTurn ? !isWhite(p) : !isBlack(p))) continue;
-        if (getLegalMovesForSquare(board, r1, c1).length) return true;
+        if (p && (whiteTurn ? isWhite(p) : isBlack(p)) && getLegalMovesForSquare(board, r1, c1).length) return true;
       }
       return false;
     }
-
     async function onSquareClick(r, c) {
       ensureAudio();
-      const room = currentRoom;
-      if (!room || room.status !== "playing") return;
-      const color = myColor(room);
-      if (!color || color !== room.turn) return;
-      const board = room.board.map(row => [...row]);
-      const piece = board[r][c];
+      const room = currentRoom; if (!room || room.status !== "playing") return;
+      const color = myColor(room); if (!color || color !== room.turn) return;
+      const board = room.board.map(row => [...row]), piece = board[r][c];
       const mine = piece && ((color === "white" && isWhite(piece)) || (color === "black" && isBlack(piece)));
-
       if (!selectedSq) {
         if (mine) { selectedSq = [r, c]; legalTargets = getLegalMovesForSquare(board, r, c); playSfx("select"); buildChess3D(room); }
         return;
       }
       const [r1, c1] = selectedSq;
       if (r1 === r && c1 === c) { selectedSq = null; legalTargets = []; buildChess3D(room); return; }
-      const isTarget = legalTargets.some(([tr, tc]) => tr === r && tc === c);
-      if (!isTarget) {
+      if (!legalTargets.some(([tr, tc]) => tr === r && tc === c)) {
         if (mine) { selectedSq = [r, c]; legalTargets = getLegalMovesForSquare(board, r, c); playSfx("select"); buildChess3D(room); }
         else playSfx("error");
         return;
       }
-      const moving = board[r1][c1], captured = !!board[r][c];
-      const nextBoard = board.map(row => [...row]);
+      const moving = board[r1][c1], captured = !!board[r][c], nextBoard = board.map(row => [...row]);
       nextBoard[r][c] = moving; nextBoard[r1][c1] = "";
       if (moving === "P" && r === 0) nextBoard[r][c] = "Q";
       if (moving === "p" && r === 7) nextBoard[r][c] = "q";
       const nextTurn = color === "white" ? "black" : "white";
-      const opponentInCheck = isInCheck(nextBoard, nextTurn === "white");
-      const opponentHasMove = hasAnyLegalMove(nextBoard, nextTurn === "white");
+      const oppCheck = isInCheck(nextBoard, nextTurn === "white"), oppHasMove = hasAnyLegalMove(nextBoard, nextTurn === "white");
       let status = "playing", winner = null;
       const score = { ...(room.score || { white: 0, black: 0 }) };
-      if (!opponentHasMove) {
-        status = "finished";
-        if (opponentInCheck) { winner = color; score[color] = (score[color] || 0) + 1; }
-        else winner = "draw";
-      }
+      if (!oppHasMove) { status = "finished"; if (oppCheck) { winner = color; score[color] = (score[color] || 0) + 1; } else winner = "draw"; }
       selectedSq = null; legalTargets = [];
-      playSfx(status === "finished" && winner === color ? "win" : opponentInCheck ? "check" : captured ? "capture" : "move");
-      await update(ref(db, `rooms/${currentRoomId}`), {
-        board: nextBoard, turn: nextTurn, lastMove: { from: [r1, c1], to: [r, c] },
-        lastCaptured: captured, status, winner, score
-      });
+      playSfx(status === "finished" && winner === color ? "win" : oppCheck ? "check" : captured ? "capture" : "move");
+      await update(ref(db, `rooms/${currentRoomId}`), { board: nextBoard, turn: nextTurn, lastMove: { from: [r1, c1], to: [r, c] }, status, winner, score });
     }
 
-    /* ================= KONKAN RULES ================= */
-    const SUITS = ["♠", "♥", "♦", "♣"];
-    const RANKS = [1,2,3,4,5,6,7,8,9,10,11,12,13];
+    // Konkan Rules
+    const SUITS = ["♠", "♥", "♦", "♣"], RANKS = [1,2,3,4,5,6,7,8,9,10,11,12,13];
     const rankLabel = (r) => r === 0 ? "JOKER" : r === 1 ? "A" : r === 11 ? "J" : r === 12 ? "Q" : r === 13 ? "K" : String(r);
     const isRedSuit = (s) => s === "♥" || s === "♦";
     const asList = (v) => !v ? [] : (Array.isArray(v) ? v.filter(Boolean) : Object.values(v).filter(Boolean));
-
     function createKonkanDeck() {
       const deck = []; let id = 1;
-      for (let d = 0; d < 2; d++) {
-        for (const s of SUITS) for (const r of RANKS) deck.push({ id: id++, s, r });
-        deck.push({ id: id++, s: "J", r: 0 }, { id: id++, s: "J", r: 0 });
-      }
-      for (let i = deck.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [deck[i], deck[j]] = [deck[j], deck[i]];
-      }
+      for (let d = 0; d < 2; d++) { for (const s of SUITS) for (const r of RANKS) deck.push({ id: id++, s, r }); deck.push({ id: id++, s: "J", r: 0 }, { id: id++, s: "J", r: 0 }); }
+      for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; }
       return deck;
     }
     function initKonkanState() {
       const deck = createKonkanDeck();
-      const whiteHand = deck.splice(0, 14);
-      const blackHand = deck.splice(0, 13);
-      const discard = [deck.pop()];
-      return { deck, discard, hands: { white: whiteHand, black: blackHand }, melds: { white: [], black: [] }, phase: "discard" };
+      return { deck, discard: [deck.pop()], hands: { white: deck.splice(0, 14), black: deck.splice(0, 13) }, melds: { white: [], black: [] }, phase: "discard" };
     }
     function isValidMeld(cards) {
       if (!cards || cards.length < 3) return false;
-      const jokers = cards.filter(c => c.r === 0);
-      const normals = cards.filter(c => c.r !== 0);
+      const jokers = cards.filter(c => c.r === 0), normals = cards.filter(c => c.r !== 0);
       if (!normals.length) return false;
-      const firstRank = normals[0].r;
-      if (normals.every(c => c.r === firstRank) && cards.length <= 4 && new Set(normals.map(c => c.s)).size === normals.length) return true;
-      const firstSuit = normals[0].s;
-      if (normals.every(c => c.s === firstSuit)) {
+      if (normals.every(c => c.r === normals[0].r) && cards.length <= 4 && new Set(normals.map(c => c.s)).size === normals.length) return true;
+      if (normals.every(c => c.s === normals[0].s)) {
         const ranks = normals.map(c => c.r).sort((a, b) => a - b);
         for (let i = 1; i < ranks.length; i++) if (ranks[i] === ranks[i - 1]) return false;
-        let needed = 0;
-        for (let i = 1; i < ranks.length; i++) needed += (ranks[i] - ranks[i - 1] - 1);
+        let needed = 0; for (let i = 1; i < ranks.length; i++) needed += (ranks[i] - ranks[i - 1] - 1);
         if (needed <= jokers.length) return true;
         if (ranks.includes(1)) {
           const high = ranks.map(r => r === 1 ? 14 : r).sort((a, b) => a - b);
-          let needH = 0;
-          for (let i = 1; i < high.length; i++) needH += (high[i] - high[i - 1] - 1);
+          let needH = 0; for (let i = 1; i < high.length; i++) needH += (high[i] - high[i - 1] - 1);
           if (needH <= jokers.length) return true;
         }
       }
@@ -815,119 +676,61 @@
       const div = document.createElement("div");
       div.className = "k-card" + (small ? " small" : "") + (selected ? " selected" : "");
       if (card.r === 0) { div.classList.add("joker"); div.innerHTML = "★<br>JOKER"; }
-      else {
-        if (isRedSuit(card.s)) div.classList.add("red");
-        const rl = rankLabel(card.r);
-        div.innerHTML = `<div>${rl}</div><div class="mid">${card.s}</div><div style="text-align:left;transform:rotate(180deg);">${rl}</div>`;
-      }
+      else { if (isRedSuit(card.s)) div.classList.add("red"); const rl = rankLabel(card.r); div.innerHTML = `<div>${rl}</div><div class="mid">${card.s}</div><div style="text-align:left;transform:rotate(180deg);">${rl}</div>`; }
       return div;
     }
-
     function renderKonkanUI(room) {
       const k = room.konkan; if (!k) return;
-      const color = myColor(room) || "white";
-      const opp = color === "white" ? "black" : "white";
-      const myHand = asList(k.hands?.[color]);
-      const oppHand = asList(k.hands?.[opp]);
-      const myMelds = asList(k.melds?.[color]).map(asList);
-      const oppMelds = asList(k.melds?.[opp]).map(asList);
-      const deck = asList(k.deck);
-      const disc = asList(k.discard);
-      const isMyTurn = room.status === "playing" && room.turn === color;
-
+      const color = myColor(room) || "white", opp = color === "white" ? "black" : "white";
+      const myHand = asList(k.hands?.[color]), oppHand = asList(k.hands?.[opp]);
+      const myMelds = asList(k.melds?.[color]).map(asList), oppMelds = asList(k.melds?.[opp]).map(asList);
+      const deck = asList(k.deck), disc = asList(k.discard), isMyTurn = room.status === "playing" && room.turn === color;
       el("kOppCount").textContent = `کارتێن بەرامبەر: ${oppHand.length}`;
-      el("kTurnInfo").textContent = room.status === "playing"
-        ? (isMyTurn ? `دۆرا تەیە (${k.phase === "draw" ? "کارت بکێشە" : "هاڤێتن/دانان"})` : "دۆرا بەرامبەری")
-        : "چاوەڕێی Ready";
-
-      const oppMEl = el("kOppMelds"); oppMEl.innerHTML = "";
-      oppMelds.forEach(g => { const d = document.createElement("div"); d.className = "k-meld-group"; g.forEach(c => d.appendChild(makeCardEl(c, true))); oppMEl.appendChild(d); });
-      const myMEl = el("kMyMelds"); myMEl.innerHTML = "";
-      myMelds.forEach(g => { const d = document.createElement("div"); d.className = "k-meld-group"; g.forEach(c => d.appendChild(makeCardEl(c, true))); myMEl.appendChild(d); });
-
+      el("kTurnInfo").textContent = room.status === "playing" ? (isMyTurn ? `دۆرا تەیە (${k.phase === "draw" ? "کارت بکێشە" : "هاڤێتن/دانان"})` : "دۆرا بەرامبەری") : "چاوەڕێی Ready";
+      const oppMEl = el("kOppMelds"); oppMEl.innerHTML = ""; oppMelds.forEach(g => { const d = document.createElement("div"); d.className = "k-meld-group"; g.forEach(c => d.appendChild(makeCardEl(c, true))); oppMEl.appendChild(d); });
+      const myMEl = el("kMyMelds"); myMEl.innerHTML = ""; myMelds.forEach(g => { const d = document.createElement("div"); d.className = "k-meld-group"; g.forEach(c => d.appendChild(makeCardEl(c, true))); myMEl.appendChild(d); });
       const handEl = el("kHand"); handEl.innerHTML = "";
       myHand.forEach((card, idx) => {
         const cEl = makeCardEl(card, false, selectedCardIndices.has(idx));
-        cEl.onclick = () => {
-          ensureAudio();
-          if (selectedCardIndices.has(idx)) selectedCardIndices.delete(idx);
-          else selectedCardIndices.add(idx);
-          playSfx("select");
-          renderKonkanUI(room);
-          buildKonkan3D(room);
-        };
+        cEl.onclick = () => { ensureAudio(); if (selectedCardIndices.has(idx)) selectedCardIndices.delete(idx); else selectedCardIndices.add(idx); playSfx("select"); renderKonkanUI(room); buildKonkan3D(room); };
         handEl.appendChild(cEl);
       });
-
       el("kDrawDeckBtn").disabled = !(isMyTurn && k.phase === "draw" && deck.length > 0);
       el("kDrawDiscardBtn").disabled = !(isMyTurn && k.phase === "draw" && disc.length > 0);
       el("kMeldBtn").disabled = !(isMyTurn && k.phase === "discard" && selectedCardIndices.size >= 3);
       el("kDiscardBtn").disabled = !(isMyTurn && k.phase === "discard" && selectedCardIndices.size === 1);
     }
-
     async function drawKonkanFrom(source) {
       const room = currentRoom; if (!room || room.gameType !== "konkan" || room.status !== "playing") return;
       const color = myColor(room); if (!color || room.turn !== color || room.konkan.phase !== "draw") return;
       const deck = [...asList(room.konkan.deck)], discard = [...asList(room.konkan.discard)], hand = [...asList(room.konkan.hands?.[color])];
-      const card = source === "discard" ? discard.pop() : deck.pop();
-      if (!card) return;
+      const card = source === "discard" ? discard.pop() : deck.pop(); if (!card) return;
       hand.push(card); selectedCardIndices.clear(); playSfx("move");
-      await set(ref(db, `rooms/${currentRoomId}/konkan`), {
-        deck, discard,
-        hands: { white: color === "white" ? hand : asList(room.konkan.hands?.white), black: color === "black" ? hand : asList(room.konkan.hands?.black) },
-        melds: { white: asList(room.konkan.melds?.white).map(asList), black: asList(room.konkan.melds?.black).map(asList) },
-        phase: "discard"
-      });
+      await set(ref(db, `rooms/${currentRoomId}/konkan`), { deck, discard, hands: { white: color === "white" ? hand : asList(room.konkan.hands?.white), black: color === "black" ? hand : asList(room.konkan.hands?.black) }, melds: { white: asList(room.konkan.melds?.white).map(asList), black: asList(room.konkan.melds?.black).map(asList) }, phase: "discard" });
     }
     el("kDrawDeckBtn").onclick = () => drawKonkanFrom("deck");
     el("kDrawDiscardBtn").onclick = () => drawKonkanFrom("discard");
-
     el("kMeldBtn").onclick = async () => {
       const room = currentRoom; if (!room || room.gameType !== "konkan" || room.status !== "playing") return;
       const color = myColor(room); if (!color || room.turn !== color || room.konkan.phase !== "discard") return;
-      const hand = [...asList(room.konkan.hands?.[color])];
-      const idxs = [...selectedCardIndices].sort((a, b) => b - a);
-      const chosen = idxs.map(i => hand[i]).filter(Boolean);
+      const hand = [...asList(room.konkan.hands?.[color])], idxs = [...selectedCardIndices].sort((a, b) => b - a), chosen = idxs.map(i => hand[i]).filter(Boolean);
       if (!isValidMeld(chosen)) { el("kMsg").textContent = "ئەڤ کارتە سێتەکا دروست نینن"; playSfx("error"); return; }
-      el("kMsg").textContent = "";
-      idxs.forEach(i => hand.splice(i, 1));
-      const melds = [...asList(room.konkan.melds?.[color]).map(asList), chosen];
-      selectedCardIndices.clear(); playSfx("capture");
-      const nextKonkan = {
-        deck: asList(room.konkan.deck), discard: asList(room.konkan.discard),
-        hands: { white: color === "white" ? hand : asList(room.konkan.hands?.white), black: color === "black" ? hand : asList(room.konkan.hands?.black) },
-        melds: { white: color === "white" ? melds : asList(room.konkan.melds?.white).map(asList), black: color === "black" ? melds : asList(room.konkan.melds?.black).map(asList) },
-        phase: room.konkan.phase
-      };
-      if (hand.length === 0) {
-        const score = { ...(room.score || { white: 0, black: 0 }) }; score[color] = (score[color] || 0) + 1;
-        await update(ref(db, `rooms/${currentRoomId}`), { status: "finished", winner: color, score, konkan: nextKonkan });
-        playSfx("win");
-      } else await set(ref(db, `rooms/${currentRoomId}/konkan`), nextKonkan);
+      el("kMsg").textContent = ""; idxs.forEach(i => hand.splice(i, 1));
+      const melds = [...asList(room.konkan.melds?.[color]).map(asList), chosen]; selectedCardIndices.clear(); playSfx("capture");
+      const nextKonkan = { deck: asList(room.konkan.deck), discard: asList(room.konkan.discard), hands: { white: color === "white" ? hand : asList(room.konkan.hands?.white), black: color === "black" ? hand : asList(room.konkan.hands?.black) }, melds: { white: color === "white" ? melds : asList(room.konkan.melds?.white).map(asList), black: color === "black" ? melds : asList(room.konkan.melds?.black).map(asList) }, phase: room.konkan.phase };
+      if (hand.length === 0) { const score = { ...(room.score || { white: 0, black: 0 }) }; score[color] = (score[color] || 0) + 1; await update(ref(db, `rooms/${currentRoomId}`), { status: "finished", winner: color, score, konkan: nextKonkan }); playSfx("win"); }
+      else await set(ref(db, `rooms/${currentRoomId}/konkan`), nextKonkan);
     };
-
     el("kDiscardBtn").onclick = async () => {
       const room = currentRoom; if (!room || room.gameType !== "konkan" || room.status !== "playing") return;
       const color = myColor(room); if (!color || room.turn !== color || room.konkan.phase !== "discard" || selectedCardIndices.size !== 1) return;
-      const idx = [...selectedCardIndices][0];
-      const hand = [...asList(room.konkan.hands?.[color])];
-      const [card] = hand.splice(idx, 1); if (!card) return;
-      const discard = [...asList(room.konkan.discard), card];
-      const nextTurn = color === "white" ? "black" : "white";
+      const idx = [...selectedCardIndices][0], hand = [...asList(room.konkan.hands?.[color])], [card] = hand.splice(idx, 1); if (!card) return;
+      const discard = [...asList(room.konkan.discard), card], nextTurn = color === "white" ? "black" : "white";
       selectedCardIndices.clear(); el("kMsg").textContent = ""; playSfx("move");
-      const nextKonkan = {
-        deck: asList(room.konkan.deck), discard,
-        hands: { white: color === "white" ? hand : asList(room.konkan.hands?.white), black: color === "black" ? hand : asList(room.konkan.hands?.black) },
-        melds: { white: asList(room.konkan.melds?.white).map(asList), black: asList(room.konkan.melds?.black).map(asList) },
-        phase: "draw"
-      };
-      if (hand.length === 0) {
-        const score = { ...(room.score || { white: 0, black: 0 }) }; score[color] = (score[color] || 0) + 1;
-        await update(ref(db, `rooms/${currentRoomId}`), { status: "finished", winner: color, score, konkan: nextKonkan });
-        playSfx("win");
-      } else await update(ref(db, `rooms/${currentRoomId}`), { turn: nextTurn, konkan: nextKonkan });
+      const nextKonkan = { deck: asList(room.konkan.deck), discard, hands: { white: color === "white" ? hand : asList(room.konkan.hands?.white), black: color === "black" ? hand : asList(room.konkan.hands?.black) }, melds: { white: asList(room.konkan.melds?.white).map(asList), black: asList(room.konkan.melds?.black).map(asList) }, phase: "draw" };
+      if (hand.length === 0) { const score = { ...(room.score || { white: 0, black: 0 }) }; score[color] = (score[color] || 0) + 1; await update(ref(db, `rooms/${currentRoomId}`), { status: "finished", winner: color, score, konkan: nextKonkan }); playSfx("win"); }
+      else await update(ref(db, `rooms/${currentRoomId}`), { turn: nextTurn, konkan: nextKonkan });
     };
-
     el("kSortBtn").onclick = async () => {
       const room = currentRoom; if (!room || room.gameType !== "konkan") return;
       const color = myColor(room); if (!color) return;
@@ -936,31 +739,22 @@
       await set(ref(db, `rooms/${currentRoomId}/konkan/hands/${color}`), hand);
     };
 
-    /* ================= CHAT & LOBBY ================= */
+    // Chat & Room
     const escapeHtml = (s) => String(s).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
-
     function subscribeChat(roomId) {
-      if (chatUnsub) chatUnsub();
-      lastChatCount = 0;
+      if (chatUnsub) chatUnsub(); lastChatCount = 0;
       chatUnsub = onValue(ref(db, `rooms/${roomId}/chat`), (snap) => {
         const list = Object.values(snap.val() || {}).sort((a, b) => (a.ts || 0) - (b.ts || 0));
         const box = el("chatMsgs"); box.innerHTML = "";
-        list.forEach(m => {
-          const div = document.createElement("div");
-          div.className = "chat-msg " + (m.cid === clientId ? "me" : "other");
-          div.innerHTML = `<div class="chat-meta"><strong>${escapeHtml(m.name || "یاریزان")}</strong></div><div>${escapeHtml(m.text || "")}</div>`;
-          box.appendChild(div);
-        });
+        list.forEach(m => { const div = document.createElement("div"); div.className = "chat-msg " + (m.cid === clientId ? "me" : "other"); div.innerHTML = `<div class="chat-meta"><strong>${escapeHtml(m.name || "یاریزان")}</strong></div><div>${escapeHtml(m.text || "")}</div>`; box.appendChild(div); });
         box.scrollTop = box.scrollHeight;
         if (list.length > lastChatCount && lastChatCount > 0 && list[list.length - 1].cid !== clientId) playSfx("chat");
         lastChatCount = list.length;
       });
     }
     async function sendChatMessage() {
-      const text = el("chatInput").value.trim();
-      if (!text || !currentRoomId || !currentRoom) return;
-      const color = myColor(currentRoom);
-      const name = currentRoom.players?.[color]?.name || el("playerName").value || "یاریزان";
+      const text = el("chatInput").value.trim(); if (!text || !currentRoomId || !currentRoom) return;
+      const name = currentRoom.players?.[myColor(currentRoom)]?.name || el("playerName").value || "یاریزان";
       el("chatInput").value = "";
       await push(ref(db, `rooms/${currentRoomId}/chat`), { cid: clientId, name, text, ts: Date.now() });
     }
@@ -972,12 +766,15 @@
       const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
       return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
     }
+    function myColor(room) {
+      if (!room?.players) return null;
+      if (room.players.white?.id === clientId) return "white";
+      if (room.players.black?.id === clientId) return "black";
+      return null;
+    }
     async function bindDisconnectCleanup(roomId, role) {
       if (activeDisconnect) { try { await activeDisconnect.cancel(); } catch (_) {} activeDisconnect = null; }
-      try {
-        const target = role === "host" ? ref(db, `rooms/${roomId}`) : ref(db, `rooms/${roomId}/players/${role}`);
-        const d = onDisconnect(target); await d.remove(); activeDisconnect = d;
-      } catch (_) {}
+      try { const d = onDisconnect(ref(db, role === "host" ? `rooms/${roomId}` : `rooms/${roomId}/players/${role}`)); await d.remove(); activeDisconnect = d; } catch (_) {}
     }
 
     function setGamePicker(type) {
@@ -996,15 +793,17 @@
       const playerName = (el("playerName").value || "خاوەن").trim();
       const passHash = await hashPass(el("roomPass").value);
       const roomId = "room_" + Date.now().toString(36);
-      const roomData = {
-        name, gameType, hostId: clientId, passHash, status: "lobby", turn: "white", winner: null,
-        score: { white: 0, black: 0 }, players: { white: { id: clientId, name: playerName, ready: false } }
-      };
-      if (gameType === "konkan") roomData.konkan = initKonkanState();
-      else roomData.board = INITIAL_BOARD;
-      await set(ref(db, `rooms/${roomId}`), roomData);
-      bindDisconnectCleanup(roomId, "host").catch(() => {});
-      subscribeRoom(roomId);
+      const roomData = { name, gameType, hostId: clientId, passHash, status: "lobby", turn: "white", winner: null, score: { white: 0, black: 0 }, players: { white: { id: clientId, name: playerName, ready: false } } };
+      if (gameType === "konkan") roomData.konkan = initKonkanState(); else roomData.board = INITIAL_BOARD;
+      try {
+        await set(ref(db, `rooms/${roomId}`), roomData);
+        bindDisconnectCleanup(roomId, "host").catch(() => {});
+        el("lobbyMsg").textContent = "";
+        subscribeRoom(roomId);
+      } catch (err) {
+        el("lobbyMsg").textContent = "هەڵە د چێکرنا ڕوومی دا: " + (err?.message || err);
+        playSfx("error");
+      }
     };
 
     function renderRoom(room) {
@@ -1012,53 +811,34 @@
       if (!room) return leaveToLobby("ڕووم هاتە داخستن.");
       const w = room.players?.white, b = room.players?.black;
       if (w?.id !== clientId && b?.id !== clientId) return leaveToLobby("تۆ ژ ڕوومی هاتییە دەرکرن.");
-
-      el("lobbyView").classList.add("hidden");
-      el("gameView").classList.remove("hidden");
-      el("chatView").classList.remove("hidden");
-      resize3d();
-
-      const gameType = room.gameType || "chess";
-      const color = myColor(room);
-      camAngle = color === "black" ? Math.PI : 0;
-      updateCamera();
-
+      el("lobbyView").classList.add("hidden"); el("gameView").classList.remove("hidden"); el("chatView").classList.remove("hidden");
+      resize3D();
+      const gameType = room.gameType || "chess", color = myColor(room);
+      camAngle = color === "black" ? Math.PI : 0; updateCamera3D();
       el("roomTitle").textContent = `${room.name || "ڕووم"} • ${gameType === "konkan" ? "🃏 کونکان 3D" : "♟️ شەترەنج 3D"}`;
-      const score = room.score || { white: 0, black: 0 };
-      const l1 = gameType === "konkan" ? "یاریزانێ ١" : "سپی";
-      const l2 = gameType === "konkan" ? "یاریزانێ ٢" : "ڕەش";
+      const score = room.score || { white: 0, black: 0 }, l1 = gameType === "konkan" ? "یاریزانێ ١" : "سپی", l2 = gameType === "konkan" ? "یاریزانێ ٢" : "ڕەش";
       el("whiteBox").textContent = `${l1} (${score.white || 0}): ${w ? w.name : "-"} ${w?.ready ? "✅" : "⏳"}`;
       el("blackBox").textContent = `${l2} (${score.black || 0}): ${b ? b.name : "-"} ${b?.ready ? "✅" : "⏳"}`;
-
-      const isHost = room.hostId === clientId;
-      const me = room.players?.[color];
+      const isHost = room.hostId === clientId, me = room.players?.[color];
       el("readyBtn").textContent = me?.ready ? "نەئامادەمە" : "ئامادەمە (Ready)";
       el("kickBtn").classList.toggle("hidden", !(isHost && b));
       el("rematchBtn").classList.toggle("hidden", room.status !== "finished");
-
       if (room.status === "lobby") { el("statusText").textContent = "چاوەڕێی Ready..."; el("resultBanner").classList.add("hidden"); }
       else if (room.status === "playing") {
         const chk = gameType === "chess" && isInCheck(room.board, room.turn === "white") ? " — کش!" : "";
-        el("statusText").textContent = `دۆر: ${room.turn === "white" ? l1 : l2}${chk}`;
-        el("resultBanner").classList.add("hidden");
+        el("statusText").textContent = `دۆر: ${room.turn === "white" ? l1 : l2}${chk}`; el("resultBanner").classList.add("hidden");
       } else {
-        el("statusText").textContent = "یاری ب دویماهی هات";
-        el("resultBanner").classList.remove("hidden");
+        el("statusText").textContent = "یاری ب دویماهی هات"; el("resultBanner").classList.remove("hidden");
         const wName = room.winner === "white" ? (w?.name || l1) : (b?.name || l2);
         el("resultBanner").textContent = room.winner === "draw" ? `یەکسانبوون! ${score.white}-${score.black}` : `${wName} سەرکەفت! ${score.white}-${score.black}`;
       }
-
       if (gameType === "konkan") {
-        el("konkanUI").classList.remove("hidden");
-        el("hud3dInfo").textContent = "Konkan 3D Table";
-        renderKonkanUI(room);
-        buildKonkan3D(room);
+        el("konkanUI").classList.remove("hidden"); el("board2d").classList.add("hidden");
+        el("hud3dInfo").textContent = "Konkan 3D Table"; renderKonkanUI(room); buildKonkan3D(room);
       } else {
-        el("konkanUI").classList.add("hidden");
-        el("hud3dInfo").textContent = "Chess 3D Board";
-        buildChess3D(room);
+        el("konkanUI").classList.add("hidden"); el("hud3dInfo").textContent = "Chess 3D Board";
+        if (use3D) buildChess3D(room); else { el("board2d").classList.remove("hidden"); renderBoard2D(room); }
       }
-      lastRenderedStatus = room.status;
     }
 
     function leaveToLobby(msg = "") {
@@ -1076,13 +856,11 @@
       if (roomUnsub) roomUnsub();
       currentRoomId = roomId;
       roomUnsub = onValue(ref(db, `rooms/${roomId}`), (snap) => renderRoom(snap.val()));
-      subscribeChat(roomId);
-      subscribeRtc(roomId);
+      subscribeChat(roomId); subscribeRtc(roomId);
     }
 
     el("readyBtn").onclick = async () => {
-      if (!currentRoom) return;
-      const color = myColor(currentRoom); if (!color) return;
+      if (!currentRoom) return; const color = myColor(currentRoom); if (!color) return;
       await update(ref(db, `rooms/${currentRoomId}/players/${color}`), { ready: !currentRoom.players[color].ready });
       const r = (await get(ref(db, `rooms/${currentRoomId}`))).val();
       if (r?.players?.white?.ready && r?.players?.black?.ready && r.status === "lobby") {
@@ -1091,20 +869,12 @@
         await update(ref(db, `rooms/${currentRoomId}`), upd);
       }
     };
-
-    el("kickBtn").onclick = async () => {
-      if (!currentRoom || currentRoom.hostId !== clientId) return;
-      await remove(ref(db, `rooms/${currentRoomId}/players/black`));
-      await update(ref(db, `rooms/${currentRoomId}`), { status: "lobby" });
-    };
-
+    el("kickBtn").onclick = async () => { if (!currentRoom || currentRoom.hostId !== clientId) return; await remove(ref(db, `rooms/${currentRoomId}/players/black`)); await update(ref(db, `rooms/${currentRoomId}`), { status: "lobby" }); };
     el("rematchBtn").onclick = async () => {
-      if (!currentRoom) return;
-      selectedCardIndices.clear();
+      if (!currentRoom) return; selectedCardIndices.clear();
       if (currentRoom.gameType === "konkan") await update(ref(db, `rooms/${currentRoomId}`), { konkan: initKonkanState(), turn: "white", winner: null, status: "playing" });
       else await update(ref(db, `rooms/${currentRoomId}`), { board: INITIAL_BOARD, turn: "white", lastMove: null, winner: null, status: "playing" });
     };
-
     el("leaveBtn").onclick = async () => {
       if (!currentRoom) return leaveToLobby();
       const roomId = currentRoomId, color = myColor(currentRoom), isHost = currentRoom.hostId === clientId;
@@ -1115,27 +885,20 @@
     };
 
     onValue(ref(db, "rooms"), (snap) => {
-      const data = snap.val() || {};
-      const list = el("roomsList"); list.innerHTML = "";
+      const data = snap.val() || {}, list = el("roomsList"); list.innerHTML = "";
       const entries = Object.entries(data).filter(([, r]) => r && (r.players?.white || r.players?.black));
       if (!entries.length) { list.innerHTML = '<div class="muted">چ ڕووم نینن.</div>'; return; }
       for (const [id, room] of entries) {
         const div = document.createElement("div"); div.className = "room-item";
         const pCount = (room.players?.white ? 1 : 0) + (room.players?.black ? 1 : 0);
-        div.innerHTML = `<div><strong>${room.name || id}</strong>${room.passHash ? " 🔒" : ""}<div class="muted">${room.gameType === "konkan" ? "🃏 کونکان 3D" : "♟️ شەترەنج 3D"} • ${pCount}/2 • ${room.status}</div></div>`;
+        div.innerHTML = `<div><strong>${escapeHtml(room.name || id)}</strong>${room.passHash ? " 🔒" : ""}<div class="muted">${room.gameType === "konkan" ? "🃏 کونکان 3D" : "♟️ شەترەنج 3D"} • ${pCount}/2 • ${room.status}</div></div>`;
         const btn = document.createElement("button"); btn.textContent = "بچۆ ژوور"; btn.disabled = pCount >= 2;
         btn.onclick = async () => {
-          if (room.passHash) {
-            const p = prompt("پاسۆردێ ڕوومی:");
-            if ((await hashPass(p || "")) !== room.passHash) { alert("پاسۆرد شاشە"); return; }
-          }
-          const fresh = (await get(child(ref(db), `rooms/${id}`))).val();
-          if (!fresh) return;
-          const slot = !fresh.players?.white ? "white" : (!fresh.players?.black ? "black" : null);
-          if (!slot) return alert("ڕووم یێ تژییە");
+          if (room.passHash) { const p = prompt("پاسۆردێ ڕوومی:"); if ((await hashPass(p || "")) !== room.passHash) { alert("پاسۆرد شاشە"); return; } }
+          const fresh = (await get(child(ref(db), `rooms/${id}`))).val(); if (!fresh) return;
+          const slot = !fresh.players?.white ? "white" : (!fresh.players?.black ? "black" : null); if (!slot) return alert("ڕووم یێ تژییە");
           await set(ref(db, `rooms/${id}/players/${slot}`), { id: clientId, name: (el("playerName").value || "مێڤان").trim(), ready: false });
-          await bindDisconnectCleanup(id, slot);
-          subscribeRoom(id);
+          await bindDisconnectCleanup(id, slot); subscribeRoom(id);
         };
         div.appendChild(btn); list.appendChild(div);
       }
